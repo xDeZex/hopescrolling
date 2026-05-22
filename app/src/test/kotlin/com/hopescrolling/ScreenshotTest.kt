@@ -130,7 +130,7 @@ class ScreenshotTest {
                     },
                 ) { padding ->
                     Box(modifier = Modifier.padding(padding)) {
-                        TimelineScreen(viewModel = viewModel)
+                        TimelineScreen(viewModel = viewModel, onOpen = {})
                     }
                 }
             }

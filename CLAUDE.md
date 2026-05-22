@@ -2,6 +2,10 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+## Superpowers
+
+Always use the Superpowers skills. Use the `superpowers:using-superpowers` skill to understand what skills are available and when to invoke them.
+
 ## General rules
 
 Never `git push` unless explicitly told to.
