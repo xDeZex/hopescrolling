@@ -9,7 +9,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import com.hopescrolling.data.article.ContentItem
 
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class ArticleContentFetcherTest {
@@ -24,6 +23,147 @@ class ArticleContentFetcherTest {
     @After
     fun tearDown() {
         server.shutdown()
+    }
+
+    private fun para(text: String) = ContentItem.Paragraph(listOf(TextRun(text)))
+
+    @Test
+    fun `plain paragraph with no links produces single run with null url`() = runTest {
+        val html = "<html><body><article><p>Some plain text.</p></article></body></html>"
+        server.enqueue(MockResponse().setBody(html).setResponseCode(200))
+
+        val content = jsoupArticleContentFetcher().fetch(server.url("/").toString()).getOrThrow()
+
+        assertEquals(
+            listOf(ContentItem.Paragraph(listOf(TextRun("Some plain text.", null)))),
+            content.items,
+        )
+    }
+
+    @Test
+    fun `paragraph with one inline link produces three runs`() = runTest {
+        val html = """<html><body><article><p>Read <a href="https://example.com">this article</a> for details.</p></article></body></html>"""
+        server.enqueue(MockResponse().setBody(html).setResponseCode(200))
+
+        val content = jsoupArticleContentFetcher().fetch(server.url("/").toString()).getOrThrow()
+
+        assertEquals(
+            listOf(ContentItem.Paragraph(listOf(
+                TextRun("Read "),
+                TextRun("this article", "https://example.com"),
+                TextRun(" for details."),
+            ))),
+            content.items,
+        )
+    }
+
+    @Test
+    fun `list item with inline link produces run with href`() = runTest {
+        val html = """<html><body><article><ul><li>See <a href="https://example.com/ref">reference</a> here.</li></ul></article></body></html>"""
+        server.enqueue(MockResponse().setBody(html).setResponseCode(200))
+
+        val content = jsoupArticleContentFetcher().fetch(server.url("/").toString()).getOrThrow()
+
+        val para = content.items.filterIsInstance<ContentItem.Paragraph>().first()
+        val linkRun = para.runs.first { it.url != null }
+        assertEquals("reference", linkRun.text)
+        assertEquals("https://example.com/ref", linkRun.url)
+    }
+
+    @Test
+    fun `adjacent links in same paragraph produce separate runs`() = runTest {
+        val html = """<html><body><article><p><a href="https://a.com">First</a><a href="https://b.com">Second</a></p></article></body></html>"""
+        server.enqueue(MockResponse().setBody(html).setResponseCode(200))
+
+        val content = jsoupArticleContentFetcher().fetch(server.url("/").toString()).getOrThrow()
+
+        assertEquals(
+            listOf(ContentItem.Paragraph(listOf(
+                TextRun("First", "https://a.com"),
+                TextRun("Second", "https://b.com"),
+            ))),
+            content.items,
+        )
+    }
+
+    @Test
+    fun `space between adjacent links is preserved as a run`() = runTest {
+        val html = """<html><body><article><p><a href="https://a.com">A</a> <a href="https://b.com">B</a></p></article></body></html>"""
+        server.enqueue(MockResponse().setBody(html).setResponseCode(200))
+
+        val content = jsoupArticleContentFetcher().fetch(server.url("/").toString()).getOrThrow()
+
+        val para = content.items.filterIsInstance<ContentItem.Paragraph>().first()
+        assertEquals(listOf(
+            TextRun("A", "https://a.com"),
+            TextRun(" "),
+            TextRun("B", "https://b.com"),
+        ), para.runs)
+    }
+
+    @Test
+    fun `anchor without href produces plain run with null url`() = runTest {
+        val html = """<html><body><article><p>Name only: <a>No href</a> here.</p></article></body></html>"""
+        server.enqueue(MockResponse().setBody(html).setResponseCode(200))
+
+        val content = jsoupArticleContentFetcher().fetch(server.url("/").toString()).getOrThrow()
+
+        val para = content.items.filterIsInstance<ContentItem.Paragraph>().first()
+        val noHrefRun = para.runs.first { it.text == "No href" }
+        assertEquals(null, noHrefRun.url)
+    }
+
+    @Test
+    fun `standalone link directly inside li without p wrapper produces paragraph run not Link item`() = runTest {
+        val html = """<html><body><article><ul><li><a href="https://x.com">Label</a></li></ul></article></body></html>"""
+        server.enqueue(MockResponse().setBody(html).setResponseCode(200))
+
+        val content = jsoupArticleContentFetcher().fetch(server.url("/").toString()).getOrThrow()
+
+        val paragraphs = content.items.filterIsInstance<ContentItem.Paragraph>()
+        assertEquals(1, paragraphs.size)
+        assertEquals(listOf(TextRun("Label", "https://x.com")), paragraphs.first().runs)
+        assertTrue(content.items.filterIsInstance<ContentItem.Link>().isEmpty())
+    }
+
+    @Test
+    fun `nested list does not duplicate inner item text in outer paragraph`() = runTest {
+        val html = """<html><body><article><ul><li>Outer<ul><li>Inner</li></ul></li></ul></article></body></html>"""
+        server.enqueue(MockResponse().setBody(html).setResponseCode(200))
+
+        val content = jsoupArticleContentFetcher().fetch(server.url("/").toString()).getOrThrow()
+
+        val paragraphs = content.items.filterIsInstance<ContentItem.Paragraph>()
+        val allText = paragraphs.flatMap { it.runs }.map { it.text }
+        assertEquals(1, allText.count { it.trim() == "Inner" })
+        val outerPara = paragraphs.first { p -> p.runs.any { it.text.trim() == "Outer" } }
+        assertEquals(listOf(TextRun("Outer")), outerPara.runs)
+    }
+
+    @Test
+    fun `anchor nested inside inline element preserves link url`() = runTest {
+        val html = """<html><body><article><p>See <strong><a href="https://example.com">deep link</a></strong> here.</p></article></body></html>"""
+        server.enqueue(MockResponse().setBody(html).setResponseCode(200))
+
+        val content = jsoupArticleContentFetcher().fetch(server.url("/").toString()).getOrThrow()
+
+        val para = content.items.filterIsInstance<ContentItem.Paragraph>().first()
+        val linkRun = para.runs.first { it.url != null }
+        assertEquals("deep link", linkRun.text)
+        assertEquals("https://example.com", linkRun.url)
+    }
+
+    @Test
+    fun `whitespace-only text nodes surrounding an inline element are dropped`() = runTest {
+        val html = "<html><body><article><p>\n  <a href=\"https://a.com\">Link</a>\n</p></article></body></html>"
+        server.enqueue(MockResponse().setBody(html).setResponseCode(200))
+
+        val content = jsoupArticleContentFetcher().fetch(server.url("/").toString()).getOrThrow()
+
+        val para = content.items.filterIsInstance<ContentItem.Paragraph>().first()
+        assertEquals(1, para.runs.size)
+        assertEquals("Link", para.runs.first().text)
+        assertEquals("https://a.com", para.runs.first().url)
     }
 
     @Test
@@ -66,7 +206,7 @@ class ArticleContentFetcherTest {
         val result = jsoupArticleContentFetcher().fetch(server.url("/").toString())
 
         val content = result.getOrThrow()
-        assertTrue(content.items.filterIsInstance<ContentItem.Paragraph>().any { it.text == longText })
+        assertTrue(content.items.filterIsInstance<ContentItem.Paragraph>().any { it.runs.singleOrNull()?.text == longText })
     }
 
     @Test
@@ -83,7 +223,7 @@ class ArticleContentFetcherTest {
         val result = jsoupArticleContentFetcher().fetch(server.url("/").toString())
 
         val content = result.getOrThrow()
-        assertEquals(listOf(ContentItem.Paragraph("Main content")), content.items)
+        assertEquals(listOf(para("Main content")), content.items)
     }
 
     @Test
@@ -100,7 +240,7 @@ class ArticleContentFetcherTest {
         val result = jsoupArticleContentFetcher().fetch(server.url("/").toString())
 
         val content = result.getOrThrow()
-        assertEquals(listOf(ContentItem.Paragraph("Main role content")), content.items)
+        assertEquals(listOf(para("Main role content")), content.items)
     }
 
     @Test
@@ -116,7 +256,7 @@ class ArticleContentFetcherTest {
         val result = jsoupArticleContentFetcher().fetch(server.url("/").toString())
 
         val content = result.getOrThrow()
-        assertEquals(listOf(ContentItem.Paragraph("Article content")), content.items)
+        assertEquals(listOf(para("Article content")), content.items)
     }
 
     @Test
@@ -133,10 +273,13 @@ class ArticleContentFetcherTest {
 
         val content = jsoupArticleContentFetcher().fetch(server.url("/").toString()).getOrThrow()
 
-        // Inline links (inside <p>) are excluded to avoid duplicating paragraph text
         assertEquals(
             listOf(
-                ContentItem.Paragraph("See inline link in this paragraph."),
+                ContentItem.Paragraph(listOf(
+                    TextRun("See "),
+                    TextRun("inline link", "https://example.com/inline"),
+                    TextRun(" in this paragraph."),
+                )),
                 ContentItem.Link("Standalone Link 1", "https://example.com/standalone1"),
                 ContentItem.Link("Standalone Link 2", "https://example.com/standalone2"),
             ),
@@ -161,9 +304,9 @@ class ArticleContentFetcherTest {
 
         assertEquals(
             listOf(
-                ContentItem.Paragraph("First para"),
+                para("First para"),
                 ContentItem.Image("https://example.com/photo.jpg"),
-                ContentItem.Paragraph("Second para"),
+                para("Second para"),
                 ContentItem.Image("https://example.com/chart.png"),
             ),
             content.items,
@@ -183,7 +326,7 @@ class ArticleContentFetcherTest {
         assertTrue(result.isSuccess)
         val content = result.getOrThrow()
         assertEquals("My Article", content.title)
-        assertEquals(listOf(ContentItem.Paragraph("First para"), ContentItem.Paragraph("Second para")), content.items)
+        assertEquals(listOf(para("First para"), para("Second para")), content.items)
     }
 
     @Test
@@ -201,9 +344,9 @@ class ArticleContentFetcherTest {
 
         assertEquals(
             listOf(
-                ContentItem.Paragraph("First para"),
+                para("First para"),
                 ContentItem.Link("A Link", "https://example.com/link1"),
-                ContentItem.Paragraph("Second para"),
+                para("Second para"),
             ),
             content.items,
         )
@@ -224,9 +367,9 @@ class ArticleContentFetcherTest {
 
         assertEquals(
             listOf(
-                ContentItem.Paragraph("Before"),
+                para("Before"),
                 ContentItem.Image("https://example.com/photo.jpg"),
-                ContentItem.Paragraph("After"),
+                para("After"),
             ),
             content.items,
         )
@@ -247,9 +390,9 @@ class ArticleContentFetcherTest {
 
         assertEquals(
             listOf(
-                ContentItem.Paragraph("First para"),
+                para("First para"),
                 ContentItem.Image("https://example.com/photo.jpg"),
-                ContentItem.Paragraph("Second para"),
+                para("Second para"),
             ),
             content.items,
         )

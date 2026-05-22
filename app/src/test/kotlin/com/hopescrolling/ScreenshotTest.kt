@@ -26,6 +26,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performScrollToIndex
 import com.hopescrolling.data.article.ArticleContent
 import com.hopescrolling.data.article.ContentItem
+import com.hopescrolling.data.article.TextRun
 import com.hopescrolling.data.article.httpRssFeedFetcher
 import com.hopescrolling.data.feed.FeedSource
 import com.hopescrolling.data.rss.DefaultRssParser
@@ -250,10 +251,10 @@ class ScreenshotTest {
         val content = ArticleContent(
             title = "Kotlin 2.2 Brings Improved Type Inference",
             items = listOf(
-                ContentItem.Paragraph("The latest Kotlin release ships smarter type inference and faster incremental compilation, making large codebases feel snappier during development."),
+                ContentItem.Paragraph(listOf(TextRun("The latest Kotlin release ships smarter type inference and faster incremental compilation, making large codebases feel snappier during development."))),
                 ContentItem.Image("https://example.com/kotlin-inference.png"),
-                ContentItem.Paragraph("Among the most anticipated improvements is context-sensitive overload resolution, which reduces the need for explicit type annotations in common patterns."),
-                ContentItem.Paragraph("The Kotlin team has also invested in tooling: IDE plugins now surface type-inference hints inline, helping developers understand why a particular overload was chosen."),
+                ContentItem.Paragraph(listOf(TextRun("Among the most anticipated improvements is context-sensitive overload resolution, which reduces the need for explicit type annotations in common patterns."))),
+                ContentItem.Paragraph(listOf(TextRun("The Kotlin team has also invested in tooling: IDE plugins now surface type-inference hints inline, helping developers understand why a particular overload was chosen."))),
             ),
         )
         val viewModel = ArticleReaderViewModel(
@@ -295,11 +296,11 @@ class ScreenshotTest {
         val content = ArticleContent(
             title = "Document Order: Paragraphs, Links, and Images",
             items = listOf(
-                ContentItem.Paragraph("This paragraph appears first. It introduces the topic before the link below."),
+                ContentItem.Paragraph(listOf(TextRun("This paragraph appears first. It introduces the topic before the link below."))),
                 ContentItem.Link("Read the full specification", "https://example.com/spec"),
-                ContentItem.Paragraph("This paragraph appears after the link but before the image."),
+                ContentItem.Paragraph(listOf(TextRun("This paragraph appears after the link but before the image."))),
                 ContentItem.Image("https://example.com/diagram.png"),
-                ContentItem.Paragraph("This paragraph appears after the image, at the end of the article."),
+                ContentItem.Paragraph(listOf(TextRun("This paragraph appears after the image, at the end of the article."))),
             ),
         )
         val viewModel = ArticleReaderViewModel(
@@ -333,6 +334,54 @@ class ScreenshotTest {
         }
         saveScreenshot("article_reader_content_order")
         assertTrue(File(screenshotsDir, "article_reader_content_order.png").exists())
+    }
+
+    @OptIn(ExperimentalMaterial3Api::class)
+    @Test
+    fun screenshot_articleReaderScreen_inlineLinks() {
+        val content = ArticleContent(
+            title = "Inline Links",
+            items = listOf(
+                ContentItem.Paragraph(listOf(
+                    TextRun("Read "),
+                    TextRun("the proposal", "https://example.com/proposal"),
+                    TextRun(" and "),
+                    TextRun("the spec", "https://example.com/spec"),
+                    TextRun(" for full details."),
+                )),
+            ),
+        )
+        val viewModel = ArticleReaderViewModel(
+            FakeArticleContentFetcher(Result.success(content)),
+            "https://example.com/article",
+        )
+        composeTestRule.setContent {
+            HopescrollingTheme {
+                Scaffold(
+                    topBar = {
+                        TopAppBar(
+                            title = {},
+                            navigationIcon = {
+                                IconButton(onClick = {}) {
+                                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                                }
+                            },
+                            actions = {
+                                IconButton(onClick = {}) {
+                                    Icon(Icons.Default.Share, contentDescription = "Open in browser")
+                                }
+                            },
+                        )
+                    },
+                ) { padding ->
+                    Box(modifier = Modifier.padding(padding)) {
+                        ArticleReaderScreen(viewModel = viewModel)
+                    }
+                }
+            }
+        }
+        saveScreenshot("article_reader_inline_links")
+        assertTrue(File(screenshotsDir, "article_reader_inline_links.png").exists())
     }
 
     @OptIn(ExperimentalMaterial3Api::class)

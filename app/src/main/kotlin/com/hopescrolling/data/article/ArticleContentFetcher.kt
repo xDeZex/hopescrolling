@@ -6,6 +6,7 @@ import kotlinx.coroutines.withContext
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
+import org.jsoup.nodes.TextNode
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
@@ -44,19 +45,20 @@ private class JsoupArticleContentFetcher(
         val doc = Jsoup.parse(html, url)
         val title = doc.title()
         val contentEl = findContentElement(doc)
+        val blockTags = setOf("p", "li")
         val items = buildList {
-            for (el in contentEl.select("p, img[src], a[href]")) {
+            for (el in contentEl.select("p, li, img[src], a[href]")) {
                 when (el.tagName()) {
-                    "p" -> {
-                        val text = el.text()
-                        if (text.isNotBlank()) add(ContentItem.Paragraph(text))
+                    in blockTags -> {
+                        val runs = extractRuns(el)
+                        if (runs.isNotEmpty()) add(ContentItem.Paragraph(runs))
                     }
                     "img" -> {
                         val src = el.absUrl("src")
                         if (src.isNotBlank()) add(ContentItem.Image(src))
                     }
                     "a" -> {
-                        if (el.parents().none { it.tagName() == "p" } && el.select("img").isEmpty()) {
+                        if (el.parents().none { it.tagName() in blockTags } && el.select("img").isEmpty()) {
                             val text = el.text().trim()
                             val href = el.absUrl("href")
                             if (text.isNotBlank() && href.isNotBlank()) add(ContentItem.Link(text, href))
@@ -66,6 +68,41 @@ private class JsoupArticleContentFetcher(
             }
         }
         return ArticleContent(title = title, items = items)
+    }
+
+    private fun extractRuns(el: Element): List<TextRun> {
+        val runs = mutableListOf<TextRun>()
+        for (node in el.childNodes()) {
+            when {
+                node is TextNode -> {
+                    val normalized = node.text()
+                    val raw = node.wholeText
+                    val text = when {
+                        normalized.isNotBlank() -> normalized
+                        raw.isNotEmpty() && raw.all { c -> c == ' ' } -> " "
+                        else -> null
+                    }
+                    if (text != null) runs.add(TextRun(text, null))
+                }
+                node is Element && node.tagName() == "a" -> {
+                    val text = node.text()
+                    val href = node.absUrl("href").takeIf { it.isNotBlank() }
+                    if (text.isNotBlank()) runs.add(TextRun(text, href))
+                }
+                node is Element && node.tagName() in inlineWrapperTags -> {
+                    runs.addAll(extractRuns(node))
+                }
+                else -> { /* skip block-level children (ul, ol, etc.) */ }
+            }
+        }
+        return runs
+    }
+
+    companion object {
+        private val inlineWrapperTags = setOf(
+            "strong", "em", "b", "i", "span", "u", "s", "del", "ins",
+            "mark", "small", "sup", "sub", "abbr", "cite", "q", "code",
+        )
     }
 
     private fun findContentElement(doc: Document): Element =

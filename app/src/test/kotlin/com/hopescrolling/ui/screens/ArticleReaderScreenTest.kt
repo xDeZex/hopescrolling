@@ -1,5 +1,8 @@
 package com.hopescrolling.ui.screens
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -14,12 +17,14 @@ import coil.ImageLoader
 import coil.test.FakeImageLoaderEngine
 import com.hopescrolling.data.article.ArticleContent
 import com.hopescrolling.data.article.ContentItem
+import com.hopescrolling.data.article.TextRun
 import com.hopescrolling.util.FakeArticleContentFetcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -70,7 +75,7 @@ class ArticleReaderScreenTest {
         val content = ArticleContent(
             title = "Article",
             items = listOf(
-                ContentItem.Paragraph("Para"),
+                ContentItem.Paragraph(listOf(TextRun("Para"))),
                 ContentItem.Link("A link", "https://example.com/ref"),
             ),
         )
@@ -87,7 +92,7 @@ class ArticleReaderScreenTest {
         val content = ArticleContent(
             title = "Article with links",
             items = listOf(
-                ContentItem.Paragraph("Para"),
+                ContentItem.Paragraph(listOf(TextRun("Para"))),
                 ContentItem.Link("Reference 1", "https://example.com/ref1"),
                 ContentItem.Link("Reference 2", "https://example.com/ref2"),
             ),
@@ -105,7 +110,7 @@ class ArticleReaderScreenTest {
         val content = ArticleContent(
             title = "Article with images",
             items = listOf(
-                ContentItem.Paragraph("Para"),
+                ContentItem.Paragraph(listOf(TextRun("Para"))),
                 ContentItem.Image("https://example.com/photo.jpg"),
                 ContentItem.Image("https://example.com/chart.png"),
             ),
@@ -119,7 +124,7 @@ class ArticleReaderScreenTest {
 
     @Test
     fun readerScreen_showsTitleAndParagraphsOnSuccess() {
-        val content = ArticleContent(title = "Great Article", items = listOf(ContentItem.Paragraph("First paragraph."), ContentItem.Paragraph("Second paragraph.")))
+        val content = ArticleContent(title = "Great Article", items = listOf(ContentItem.Paragraph(listOf(TextRun("First paragraph."))), ContentItem.Paragraph(listOf(TextRun("Second paragraph.")))))
         val viewModel = ArticleReaderViewModel(FakeArticleContentFetcher(Result.success(content)), "https://example.com")
         composeTestRule.setContent { ArticleReaderScreen(viewModel = viewModel) }
 
@@ -142,9 +147,9 @@ class ArticleReaderScreenTest {
         val content = ArticleContent(
             title = "Mixed",
             items = listOf(
-                ContentItem.Paragraph("First para"),
+                ContentItem.Paragraph(listOf(TextRun("First para"))),
                 ContentItem.Link("A Link", "https://example.com/link1"),
-                ContentItem.Paragraph("Second para"),
+                ContentItem.Paragraph(listOf(TextRun("Second para"))),
             ),
         )
         val viewModel = ArticleReaderViewModel(FakeArticleContentFetcher(Result.success(content)), "https://example.com")
@@ -161,9 +166,9 @@ class ArticleReaderScreenTest {
         val content = ArticleContent(
             title = "Mixed",
             items = listOf(
-                ContentItem.Paragraph("First para"),
+                ContentItem.Paragraph(listOf(TextRun("First para"))),
                 ContentItem.Image("https://example.com/photo.jpg"),
-                ContentItem.Paragraph("Second para"),
+                ContentItem.Paragraph(listOf(TextRun("Second para"))),
             ),
         )
         val viewModel = ArticleReaderViewModel(FakeArticleContentFetcher(Result.success(content)), "https://example.com")
@@ -172,5 +177,66 @@ class ArticleReaderScreenTest {
         composeTestRule.onNodeWithTag("reader_paragraph_0").assertIsDisplayed()
         composeTestRule.onNodeWithTag("reader_image_0").assertIsDisplayed()
         composeTestRule.onNodeWithTag("reader_paragraph_1").assertIsDisplayed()
+    }
+
+    @Test
+    fun readerScreen_paragraphWithUrlRun_isDisplayed() {
+        val content = ArticleContent(
+            title = "Article",
+            items = listOf(
+                ContentItem.Paragraph(listOf(
+                    TextRun("Read "),
+                    TextRun("this article", "https://example.com"),
+                    TextRun(" for details."),
+                )),
+            ),
+        )
+        val viewModel = ArticleReaderViewModel(FakeArticleContentFetcher(Result.success(content)), "https://example.com")
+        composeTestRule.setContent { ArticleReaderScreen(viewModel = viewModel) }
+
+        composeTestRule.onNodeWithTag("reader_paragraph_0").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Read this article for details.").assertIsDisplayed()
+    }
+
+    @Test
+    fun readerScreen_tappingLinkRun_opensUrl() {
+        val openedUrls = mutableListOf<String>()
+        val fakeUriHandler = object : UriHandler { override fun openUri(uri: String) { openedUrls.add(uri) } }
+
+        val content = ArticleContent(
+            title = "Article",
+            items = listOf(ContentItem.Paragraph(listOf(TextRun("open this", "https://example.com/target")))),
+        )
+        val viewModel = ArticleReaderViewModel(FakeArticleContentFetcher(Result.success(content)), "https://example.com")
+        composeTestRule.setContent {
+            CompositionLocalProvider(LocalUriHandler provides fakeUriHandler) {
+                ArticleReaderScreen(viewModel = viewModel)
+            }
+        }
+
+        composeTestRule.onNodeWithText("open this").performClick()
+
+        assertEquals(listOf("https://example.com/target"), openedUrls)
+    }
+
+    @Test
+    fun readerScreen_plainParagraphClick_doesNotOpenUrl() {
+        val openedUrls = mutableListOf<String>()
+        val fakeUriHandler = object : UriHandler { override fun openUri(uri: String) { openedUrls.add(uri) } }
+
+        val content = ArticleContent(
+            title = "Article",
+            items = listOf(ContentItem.Paragraph(listOf(TextRun("Plain text only.")))),
+        )
+        val viewModel = ArticleReaderViewModel(FakeArticleContentFetcher(Result.success(content)), "https://example.com")
+        composeTestRule.setContent {
+            CompositionLocalProvider(LocalUriHandler provides fakeUriHandler) {
+                ArticleReaderScreen(viewModel = viewModel)
+            }
+        }
+
+        composeTestRule.onNodeWithText("Plain text only.").performClick()
+
+        assertEquals(emptyList<String>(), openedUrls)
     }
 }
