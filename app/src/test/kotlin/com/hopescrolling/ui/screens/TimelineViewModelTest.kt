@@ -211,4 +211,23 @@ class TimelineViewModelTest {
         assertEquals(null, state.error)
         assertEquals(articles, state.articles)
     }
+
+    @Test
+    fun `first non-loading emission includes pre-populated readIds`() = runTest {
+        val articles = listOf(
+            Article(title = "A", link = "https://a.com/1", description = null, pubDate = null, feedSourceId = "f1"),
+        )
+        // readIds must be present in the first emission containing loaded articles — no transient stale state.
+        val readStateRepo = FakeReadStateRepository(initialReadIds = setOf("id1"))
+        val viewModel = TimelineViewModel(FakeArticleRepository(articles = articles), readStateRepo)
+
+        val state = viewModel.uiState.first { !it.isLoading }
+
+        assertEquals(articles, state.articles)
+        assertEquals(
+            "articles and readIds must arrive in the same emission; readIds was stale",
+            setOf("id1"),
+            state.readIds,
+        )
+    }
 }
