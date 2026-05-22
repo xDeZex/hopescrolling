@@ -50,7 +50,7 @@ class TimelineScreenTest {
         Dispatchers.setMain(dispatcher)
         val repo = FakeArticleRepository()
         val viewModel = TimelineViewModel(repo, FakeReadStateRepository())
-        composeTestRule.setContent { TimelineScreen(viewModel = viewModel) }
+        composeTestRule.setContent { TimelineScreen(viewModel = viewModel, onOpen = {}) }
 
         composeTestRule.onNodeWithTag("timeline_loading").assertIsDisplayed()
     }
@@ -62,7 +62,7 @@ class TimelineScreenTest {
             Article(title = "Second Post", link = "https://a.com/2", description = null, pubDate = null, feedSourceId = "f1"),
         )
         val viewModel = TimelineViewModel(FakeArticleRepository(articles = articles), FakeReadStateRepository())
-        composeTestRule.setContent { TimelineScreen(viewModel = viewModel) }
+        composeTestRule.setContent { TimelineScreen(viewModel = viewModel, onOpen = {}) }
 
         composeTestRule.onNodeWithText("First Post").assertIsDisplayed()
         composeTestRule.onNodeWithText("Second Post").assertIsDisplayed()
@@ -74,7 +74,7 @@ class TimelineScreenTest {
             Article(title = "Post With Desc", link = "https://a.com/1", description = "A summary of the post", pubDate = null, feedSourceId = "f1"),
         )
         val viewModel = TimelineViewModel(FakeArticleRepository(articles = articles), FakeReadStateRepository())
-        composeTestRule.setContent { TimelineScreen(viewModel = viewModel) }
+        composeTestRule.setContent { TimelineScreen(viewModel = viewModel, onOpen = {}) }
 
         composeTestRule.onNodeWithText("A summary of the post").assertIsDisplayed()
     }
@@ -83,7 +83,7 @@ class TimelineScreenTest {
     fun timelineScreen_showsErrorMessage() {
         val repo = FakeArticleRepository(error = RuntimeException("could not load"))
         val viewModel = TimelineViewModel(repo, FakeReadStateRepository())
-        composeTestRule.setContent { TimelineScreen(viewModel = viewModel) }
+        composeTestRule.setContent { TimelineScreen(viewModel = viewModel, onOpen = {}) }
 
         composeTestRule.onNodeWithTag("timeline_error").assertIsDisplayed()
         composeTestRule.onNodeWithText("could not load").assertIsDisplayed()
@@ -92,7 +92,7 @@ class TimelineScreenTest {
     @Test
     fun timelineScreen_showsEmptyStateWhenNoArticles() {
         val viewModel = TimelineViewModel(FakeArticleRepository(articles = emptyList()), FakeReadStateRepository())
-        composeTestRule.setContent { TimelineScreen(viewModel = viewModel) }
+        composeTestRule.setContent { TimelineScreen(viewModel = viewModel, onOpen = {}) }
 
         composeTestRule.onNodeWithTag("timeline_empty").assertIsDisplayed()
     }
@@ -104,7 +104,7 @@ class TimelineScreenTest {
             Article(title = "No Desc Post", link = "https://a.com/1", description = null, pubDate = null, feedSourceId = "f1"),
         )
         val viewModel = TimelineViewModel(FakeArticleRepository(articles = articles), FakeReadStateRepository())
-        composeTestRule.setContent { TimelineScreen(viewModel = viewModel) }
+        composeTestRule.setContent { TimelineScreen(viewModel = viewModel, onOpen = {}) }
 
         composeTestRule.onNodeWithText("No Desc Post").assertIsDisplayed()
         composeTestRule.onAllNodesWithText(descriptionText).assertCountEquals(0)
@@ -116,7 +116,7 @@ class TimelineScreenTest {
             Article(title = "Post", link = "https://a.com/1", description = null, pubDate = null, feedSourceId = "f1", sourceName = "Tech Blog"),
         )
         val viewModel = TimelineViewModel(FakeArticleRepository(articles = articles), FakeReadStateRepository())
-        composeTestRule.setContent { TimelineScreen(viewModel = viewModel) }
+        composeTestRule.setContent { TimelineScreen(viewModel = viewModel, onOpen = {}) }
 
         composeTestRule.onNodeWithText("Tech Blog").assertIsDisplayed()
     }
@@ -128,7 +128,7 @@ class TimelineScreenTest {
         )
         val viewModel = TimelineViewModel(FakeArticleRepository(articles = articles), FakeReadStateRepository())
         val now = Instant.parse("2026-06-01T00:00:00Z")
-        composeTestRule.setContent { TimelineScreen(viewModel = viewModel, now = now) }
+        composeTestRule.setContent { TimelineScreen(viewModel = viewModel, onOpen = {}, now = now) }
 
         composeTestRule.onNodeWithText("Jan 1").assertIsDisplayed()
     }
@@ -139,7 +139,7 @@ class TimelineScreenTest {
             Article(title = "Clickable Post", link = "https://a.com/1", description = null, pubDate = null, feedSourceId = "f1"),
         )
         val viewModel = TimelineViewModel(FakeArticleRepository(articles = articles), FakeReadStateRepository())
-        composeTestRule.setContent { TimelineScreen(viewModel = viewModel) }
+        composeTestRule.setContent { TimelineScreen(viewModel = viewModel, onOpen = {}) }
 
         composeTestRule.onNodeWithTag("article_card_0").assertHasClickAction()
     }
@@ -151,7 +151,7 @@ class TimelineScreenTest {
         )
         val viewModel = TimelineViewModel(FakeArticleRepository(articles = articles), FakeReadStateRepository())
         val now = Instant.parse("2026-06-01T00:00:00Z")
-        composeTestRule.setContent { TimelineScreen(viewModel = viewModel, now = now) }
+        composeTestRule.setContent { TimelineScreen(viewModel = viewModel, onOpen = {}, now = now) }
         composeTestRule.onNodeWithText("Tech Blog · Jan 1").assertIsDisplayed()
     }
 
@@ -159,7 +159,7 @@ class TimelineScreenTest {
     fun timelineScreen_showsRetryButtonOnError() {
         val repo = FakeArticleRepository(error = RuntimeException("fetch failed"))
         val viewModel = TimelineViewModel(repo, FakeReadStateRepository())
-        composeTestRule.setContent { TimelineScreen(viewModel = viewModel) }
+        composeTestRule.setContent { TimelineScreen(viewModel = viewModel, onOpen = {}) }
 
         composeTestRule.onNodeWithTag("timeline_retry").assertIsDisplayed()
         composeTestRule.onNodeWithTag("timeline_retry").assertHasClickAction()
@@ -178,7 +178,7 @@ class TimelineScreenTest {
             }
         }
         val viewModel = TimelineViewModel(repo, FakeReadStateRepository())
-        composeTestRule.setContent { TimelineScreen(viewModel = viewModel) }
+        composeTestRule.setContent { TimelineScreen(viewModel = viewModel, onOpen = {}) }
 
         composeTestRule.onNodeWithTag("timeline_retry").assertIsDisplayed()
         shouldFail.set(false)
@@ -193,7 +193,7 @@ class TimelineScreenTest {
             Article(title = "Post", link = "https://a.com/1", description = null, pubDate = null, feedSourceId = "f1"),
         )
         val viewModel = TimelineViewModel(FakeArticleRepository(articles = articles), FakeReadStateRepository())
-        composeTestRule.setContent { TimelineScreen(viewModel = viewModel) }
+        composeTestRule.setContent { TimelineScreen(viewModel = viewModel, onOpen = {}) }
 
         // Only the title text is present; no metadata row
         composeTestRule.onNodeWithText("Post").assertIsDisplayed()
@@ -218,7 +218,7 @@ class TimelineScreenTest {
         viewModel.refresh() // isLoading=true while articles are already in state
         dispatcher.scheduler.runCurrent() // run combine() reaction; refresh fetch suspends
 
-        composeTestRule.setContent { TimelineScreen(viewModel = viewModel) }
+        composeTestRule.setContent { TimelineScreen(viewModel = viewModel, onOpen = {}) }
         // uiState.isLoading == true confirms PullToRefreshBox receives isRefreshing=true (the wiring)
         assertEquals(true, viewModel.uiState.value.isLoading)
         // timeline_articles is visible, confirming we are in the PullToRefreshBox branch
@@ -240,7 +240,7 @@ class TimelineScreenTest {
         viewModel.refresh() // isLoading=true but articles already present
         dispatcher.scheduler.runCurrent() // run combine() reaction; refresh fetch suspends
 
-        composeTestRule.setContent { TimelineScreen(viewModel = viewModel) }
+        composeTestRule.setContent { TimelineScreen(viewModel = viewModel, onOpen = {}) }
         composeTestRule.onNodeWithText("Existing Post").assertIsDisplayed()
         composeTestRule.onNodeWithTag("timeline_loading").assertDoesNotExist()
     }
@@ -251,7 +251,7 @@ class TimelineScreenTest {
             Article(title = "Post $it", link = "https://a.com/$it", description = null, pubDate = null, feedSourceId = "f1")
         }
         val viewModel = TimelineViewModel(FakeArticleRepository(articles = articles), FakeReadStateRepository())
-        composeTestRule.setContent { TimelineScreen(viewModel = viewModel) }
+        composeTestRule.setContent { TimelineScreen(viewModel = viewModel, onOpen = {}) }
 
         composeTestRule.onNodeWithTag("timeline_articles").performScrollToIndex(10)
 
@@ -265,7 +265,7 @@ class TimelineScreenTest {
         }
         val repo = FakeArticleRepository(articles = articles)
         val viewModel = TimelineViewModel(repo, FakeReadStateRepository())
-        composeTestRule.setContent { TimelineScreen(viewModel = viewModel) }
+        composeTestRule.setContent { TimelineScreen(viewModel = viewModel, onOpen = {}) }
         composeTestRule.waitUntil { !viewModel.uiState.value.isLoading }
         val callCountAfterInit = repo.callCount
 
@@ -282,7 +282,7 @@ class TimelineScreenTest {
             Article(title = "Post", link = "https://a.com/1", description = null, pubDate = null, feedSourceId = "f1"),
         )
         val viewModel = TimelineViewModel(FakeArticleRepository(articles = articles), FakeReadStateRepository())
-        composeTestRule.setContent { TimelineScreen(viewModel = viewModel) }
+        composeTestRule.setContent { TimelineScreen(viewModel = viewModel, onOpen = {}) }
 
         composeTestRule.onNodeWithTag("timeline_refresh_fab").assertDoesNotExist()
     }
@@ -294,7 +294,7 @@ class TimelineScreenTest {
         )
         val readStateRepo = FakeReadStateRepository(initialReadIds = setOf("https://a.com/1"))
         val viewModel = TimelineViewModel(FakeArticleRepository(articles = articles), readStateRepo)
-        composeTestRule.setContent { TimelineScreen(viewModel = viewModel) }
+        composeTestRule.setContent { TimelineScreen(viewModel = viewModel, onOpen = {}) }
 
         composeTestRule.onNodeWithTag("article_card_0")
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Read"))
@@ -306,7 +306,7 @@ class TimelineScreenTest {
             Article(title = "Unread Post", link = "https://a.com/1", description = null, pubDate = null, feedSourceId = "f1"),
         )
         val viewModel = TimelineViewModel(FakeArticleRepository(articles = articles), FakeReadStateRepository())
-        composeTestRule.setContent { TimelineScreen(viewModel = viewModel) }
+        composeTestRule.setContent { TimelineScreen(viewModel = viewModel, onOpen = {}) }
 
         composeTestRule.onNodeWithTag("article_card_0")
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Unread"))
@@ -319,7 +319,7 @@ class TimelineScreenTest {
         )
         val readStateRepo = FakeReadStateRepository()
         val viewModel = TimelineViewModel(FakeArticleRepository(articles = articles), readStateRepo)
-        composeTestRule.setContent { TimelineScreen(viewModel = viewModel) }
+        composeTestRule.setContent { TimelineScreen(viewModel = viewModel, onOpen = {}) }
 
         composeTestRule.onNodeWithTag("article_card_0").performClick()
 

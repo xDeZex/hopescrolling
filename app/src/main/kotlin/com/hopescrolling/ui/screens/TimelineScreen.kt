@@ -1,8 +1,5 @@
 package com.hopescrolling.ui.screens
 
-import android.content.ActivityNotFoundException
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -36,7 +33,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -50,8 +46,7 @@ import java.time.Instant
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TimelineScreen(viewModel: TimelineViewModel, onOpen: ((String) -> Unit)? = null, now: Instant = Instant.now()) {
-    val context = LocalContext.current
+fun TimelineScreen(viewModel: TimelineViewModel, onOpen: (String) -> Unit, now: Instant = Instant.now()) {
     val uiState by viewModel.uiState.collectAsState()
     val listState = rememberLazyListState()
     val showFab by remember {
@@ -59,17 +54,6 @@ fun TimelineScreen(viewModel: TimelineViewModel, onOpen: ((String) -> Unit)? = n
             listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0
         }
     }
-    val launchBrowser: (String) -> Unit =
-        onOpen ?: { url ->
-            val intent =
-                Intent(Intent.ACTION_VIEW, Uri.parse(url))
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            try {
-                context.startActivity(intent)
-            } catch (_: ActivityNotFoundException) {
-                // No browser available — ignore
-            }
-        }
 
     Box(
         modifier = Modifier
@@ -135,7 +119,7 @@ fun TimelineScreen(viewModel: TimelineViewModel, onOpen: ((String) -> Unit)? = n
                             index = index,
                             isRead = uiState.readIds.contains(article.link),
                             onRead = { viewModel.markRead(article.link) },
-                            onOpen = launchBrowser,
+                            onOpen = onOpen,
                             now = now,
                         )
                     }
