@@ -36,7 +36,7 @@ Spawn a code review subagent with the right context and instructions.
    Only load specs for capabilities named in the proposal. If the code touches
    something not listed there, note it — undeclared impact is itself a finding.
 
-3. **Read `references/reviewer.md`**
+3. **Read `references/reviewer.md`** — this file lives inside the skill's own directory, which is printed at the top of the skill output as "Base directory for this skill: <path>". The full path is `<skill-base-dir>/references/reviewer.md`.
 
 4. **Spawn a subagent** with:
    - The full content of `references/reviewer.md` as the opening instructions
@@ -48,9 +48,9 @@ Spawn a code review subagent with the right context and instructions.
      - The current task description, labelled "Behavior in scope"
    - A note on review scope (cycle vs commit)
 
-5. **Print the full report** to the user exactly as the subagent returned it, before taking any action.
+5. **Print the full report to the user NOW, before doing anything else.** Output the subagent's report verbatim as a text message. Do not skip ahead to fixing — the user must see the findings first.
 
-6. **Act on findings** — the subagent reports only; the main Claude acts.
+6. **Act on findings** — only after printing the report. The subagent reports only; the main Claude acts.
 
    For each finding:
    - **Fix now** — apply the fix inline immediately (amend if post-commit, in-place if mid-cycle). No confirmation needed.
