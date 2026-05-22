@@ -23,12 +23,21 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.hopescrolling.data.article.ContentItem
+import com.hopescrolling.data.article.TextRun
 import com.hopescrolling.ui.theme.Spacing
 
 @Composable
@@ -79,11 +88,12 @@ fun ArticleReaderScreen(viewModel: ArticleReaderViewModel) {
                                 .testTag("reader_image_${imageCount++}"),
                         )
                         is ContentItem.Paragraph -> Text(
-                            text = item.text,
+                            text = runsToAnnotatedString(item.runs, MaterialTheme.colorScheme.primary),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.testTag("reader_paragraph_${paraCount++}"),
                         )
+                        // ContentItem.Link uses openInBrowser (Activity intent), not LocalUriHandler
                         is ContentItem.Link -> TextButton(
                             onClick = { openInBrowser(context, item.url) },
                             modifier = Modifier
@@ -120,6 +130,21 @@ fun ArticleReaderScreen(viewModel: ArticleReaderViewModel) {
         }
     }
 }
+
+// URL runs dispatch via LinkAnnotation.Url → LocalUriHandler (Compose text layer).
+// ContentItem.Link items use openInBrowser() below (Activity intent).
+private fun runsToAnnotatedString(runs: List<TextRun>, linkColor: Color): AnnotatedString =
+    buildAnnotatedString {
+        for (run in runs) {
+            if (run.url != null) {
+                withLink(LinkAnnotation.Url(run.url, TextLinkStyles(SpanStyle(color = linkColor, textDecoration = TextDecoration.Underline)))) {
+                    append(run.text)
+                }
+            } else {
+                append(run.text)
+            }
+        }
+    }
 
 private fun openInBrowser(context: Context, url: String) {
     val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
