@@ -2,10 +2,6 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-## Superpowers
-
-Always use the Superpowers skills. Use the `superpowers:using-superpowers` skill to understand what skills are available and when to invoke them.
-
 ## General rules
 
 Never `git push` unless explicitly told to.
@@ -16,23 +12,15 @@ Each PR must have exactly one commit and must target `main`. All fixes and follo
 
 When asked to "automerge": fetch origin, check `git log origin/main..HEAD` and open PRs (`gh pr list`) to understand the current state, then create a PR for the latest commit and enable automerge (`gh pr merge --auto --rebase`).
 
-After every commit, launch a subagent to review it (`git show HEAD`) and report findings before proceeding. If the commit touches any amended files, re-run the review on the amended commit before considering the work done.
+After every commit, invoke the `code-review` skill with `git show HEAD` and act on findings before proceeding. If the commit is amended, re-run the review on the amended commit before considering the work done.
 
-Every finding raised by the reviewer must be either fixed (in the current commit via amend) or tracked as a GitHub issue. Do not silently ignore reviewer findings. If the finding was introduced by this commit, fix it directly via amend. If it is pre-existing, fix it now only if the change is small and safe — otherwise file an issue for later.
+For each reviewer finding, fix it — via amend if introduced by this commit, inline otherwise. Only file a GitHub issue when the fix is too large or too risky to do now. Default to fixing, not filing.
 
 ## TDD
 
-Always implement with strict TDD — one behavior at a time, test before code:
+Always implement one behavior at a time, test before code: write a failing test (RED), write minimal code to pass (GREEN), refactor, then review. Tests verify behavior through public interfaces only — not private methods or implementation details.
 
-1. Write one failing test for the next behavior (RED) — run it and confirm it fails
-2. Write the minimal code to make it pass (GREEN)
-3. Repeat for the next behavior
-
-Never write all tests first then all implementation (horizontal slicing). Each test must respond to what you learned from the previous cycle.
-
-Tests verify behavior through public interfaces only — not implementation details, not private methods. A test that breaks when you rename an internal function is testing the wrong thing.
-
-When working with OpenSpec, use the `spec-driven-custom` schema (not `spec-driven`) so tasks are generated with [RED]/[GREEN] pairs already structured correctly.
+When using OpenSpec, the `spec-driven-custom` schema enforces this cycle via the apply instruction.
 
 ## Commands
 
