@@ -1,6 +1,6 @@
 name: spec-driven-custom
 version: 1
-description: Default OpenSpec workflow - proposal → specs → design → tasks
+description: Default OpenSpec workflow - proposal → specs → [design] → tasks
 artifacts:
   - id: proposal
     generates: proposal.md
@@ -184,6 +184,7 @@ artifacts:
       Good design docs explain the "why" behind technical decisions.
     requires:
       - proposal
+      - specs
   - id: tasks
     generates: tasks.md
     description: Implementation checklist with trackable tasks
@@ -231,12 +232,11 @@ artifacts:
       ```
 
 
-      Reference specs for what needs to be built, design for how to build it.
+      Reference specs for what needs to be built, design for how to build it (if present).
 
       Each task should be verifiable - you know when it's done.
     requires:
       - specs
-      - design
 apply:
   requires:
     - tasks
