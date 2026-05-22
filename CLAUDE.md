@@ -46,7 +46,11 @@ When working with OpenSpec, use the `spec-driven-custom` schema (not `spec-drive
 ./gradlew :app:testDebugUnitTest -Pscreenshots --tests "com.hopescrolling.ScreenshotTest"  # screenshot tests (excluded from normal runs)
 ```
 
-After writing or changing any Compose UI code, run `./gradlew :app:testDebugUnitTest -Pscreenshots --tests "com.hopescrolling.ScreenshotTest"` and use the Read tool to inspect the PNGs in `screenshots/` to visually verify the layout. The directory is wiped and regenerated on each run.
+After writing or changing any Compose UI code, run screenshot tests and visually compare the output against the golden images:
+
+1. Run: `./gradlew :app:testDebugUnitTest -Pscreenshots --tests "com.hopescrolling.ScreenshotTest"`
+2. Use the Read tool to open each PNG in `screenshots/` alongside its counterpart in `app/src/test/golden/` and confirm the app looks correct.
+3. If the change was intentional, bless the new screenshots as the new goldens: `Copy-Item screenshots\*.png app\src\test\golden\` then commit the updated goldens.
 
 Emulator: `Pixel_7a` (Android 15). Launch app after installing:
 ```bash
@@ -60,20 +64,20 @@ Single-module Android app (`com.hopescrolling`), Kotlin + Jetpack Compose, MVVM.
 
 **Entry point**: `MainActivity` → `HopescrollingApp()` → `HopescrollingTheme` → `AppNavigation()`
 
-**Navigation** (`ui/navigation/AppNavigation.kt`): Two routes managed by a single `NavHost` inside a `Scaffold`. The top bar conditionally shows a settings icon (on Timeline) or a back arrow (on Settings) based on the current back-stack route.
+**Layers**:
+- `data/` — repositories and data sources. Each domain area (articles, feeds, read state, updates) has a repository interface and a default implementation. Persistence uses Room and DataStore; remote data comes from HTTP fetchers.
+- `ui/` — Compose screens and ViewModels. Each screen has its own ViewModel. AppContainer wires everything together with manual dependency injection — no DI framework.
 
-**Screens** (`ui/screens/`): `TimelineScreen` and `SettingsScreen` are currently placeholders. Future work adds ViewModels and content per the issues below.
+**Data flow**: Repositories expose `Flow<T>`. ViewModels combine flows via `.combine()` and `.stateIn()` into a single `uiState: StateFlow<UiState>`. Screens subscribe with `collectAsState()` — one source of truth per screen.
 
-**Theme** (`ui/theme/`): Single OLED dark theme only — `#000000` background (`OledBlack`), no light mode, no dynamic color. All palette values live in `Color.kt`; `Theme.kt` assembles them into a `darkColorScheme`.
+**Navigation** (`ui/navigation/AppNavigation.kt`): `NavHost` inside a `Scaffold`. Routes are strings; URL parameters are encoded. AppNavigation instantiates the AppContainer and passes repositories to ViewModels via factory lambdas.
 
-**Testing convention**: Unit tests (`src/test/`) run on the JVM and test pure logic. Instrumented tests (`src/androidTest/`) use `createComposeRule()` and test behavior through Compose semantics/test tags. Test tags are the contract between UI and tests — don't remove them.
+**Theme** (`ui/theme/`): Single OLED dark theme only — `#000000` background (`OledBlack`), no light mode, no dynamic color. All palette values live in `Color.kt`; `Theme.kt` assembles them into a `darkColorScheme`. Spacing tokens live in `Spacing.kt`.
 
-## Planned modules (not yet implemented)
+**Testing**: All tests run on the JVM via Robolectric. Three tiers:
 
-See GitHub issues for implementation order:
-- **#4** `RssParser` — HTTP fetch + RSS 2.0 / Atom XML parsing → article data objects
-- **#5** `FeedSourceRepository` — DataStore-backed CRUD for feed source URLs/names
-- **#6** `SettingsScreen` + `SettingsViewModel` — wired to FeedSourceRepository
-- **#7** `ArticleRepository` — parallel fetch, merge, sort, deduplicate via RssParser + FeedSourceRepository
-- **#8** `TimelineScreen` + `TimelineViewModel` + `ArticleCard` — full article list with loading/error states
-- **#9** `ReadStateRepository` — Room DB tracking read article IDs, wired into TimelineViewModel
+1. **Unit tests** — one class under test, all dependencies replaced with Fakes (e.g. `FakeArticleRepository`). No mocking frameworks. Covers: parsers, formatters, repositories, ViewModels.
+2. **Integration tests** — multiple real classes wired together; only the outermost I/O boundary (network, disk) is faked. Covers navigation flows and multi-component behavior (e.g. ViewModel + real Repository + FakeRssFetcher). `NavigationTest` is the model for this tier.
+3. **Screenshot tests** — full screen render via Robolectric native graphics + `createComposeRule()`. Run with `-Pscreenshots`. After the run, use the Read tool to compare each PNG in `screenshots/` against its golden in `app/src/test/golden/` and confirm nothing looks wrong. Goldens are checked into git; update them with `Copy-Item screenshots\*.png app\src\test\golden\` when a visual change is intentional.
+
+Test tags are the contract between UI and tests — don't remove them. ViewModel tests use `runTest {}` with a `TestDispatcher` for coroutine control.
