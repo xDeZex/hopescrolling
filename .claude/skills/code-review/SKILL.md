@@ -38,17 +38,30 @@ Spawn a code review subagent with the right context and instructions.
    Only load specs for capabilities named in the proposal. If the code touches
    something not listed there, note it — undeclared impact is itself a finding.
 
-3. **Read `references/reviewer.md`** — this file lives inside the skill's own directory, which is printed at the top of the skill output as "Base directory for this skill: <path>". The full path is `<skill-base-dir>/references/reviewer.md`.
+3. **Read the appropriate reviewer reference** — both files live inside the skill's own directory (`<skill-base-dir>/references/`):
+   - Per-cycle review: read `references/reviewer-light.md`
+   - Post-commit review: read `references/reviewer.md`
 
-4. **Spawn a subagent** with:
-   - The full content of `references/reviewer.md` as the opening instructions
-   - The diff (verbatim), labelled "Changed lines" — this tells the reviewer where to focus
+4. **Spawn a subagent** — model and file-reading depth differ by scope:
+
+   **Per-cycle (Haiku):**
+   - model: haiku
+   - Opening instructions: full content of `references/reviewer-light.md`
+   - The diff (verbatim), labelled "Changed lines"
+   - An instruction to read ±30 lines of context around each changed hunk only — not the full file
+   - If OpenSpec context was gathered: global specs, delta specs, current task description (same as below)
+   - A note that this is a per-cycle review
+
+   **Post-commit (Sonnet):**
+   - model: sonnet
+   - Opening instructions: full content of `references/reviewer.md`
+   - The diff (verbatim), labelled "Changed lines"
    - An instruction to read each changed file in full before reviewing
    - If OpenSpec context was gathered:
      - The global specs for each capability, labelled "Requirements (global spec)"
      - The delta specs, labelled "Requirements (this change)"
      - The current task description, labelled "Behavior in scope"
-   - A note on review scope (cycle vs commit)
+   - A note that this is a post-commit review
 
 5. **Print the full report to the user NOW, before doing anything else.** Output the subagent's report verbatim as a text message. Do not skip ahead to fixing — the user must see the findings first.
 
