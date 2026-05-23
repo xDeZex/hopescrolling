@@ -79,7 +79,7 @@ fun ArticleReaderScreen(viewModel: ArticleReaderViewModel) {
                     when (item) {
                         is ContentItem.Image -> AsyncImage(
                             model = item.url,
-                            contentDescription = null,
+                            contentDescription = item.altText,
                             // heightIn(min=1.dp) prevents AsyncImage from collapsing to zero size
                             // before the image loads, which would make the node fail assertIsDisplayed()
                             modifier = Modifier

@@ -3,8 +3,10 @@ package com.hopescrolling.ui.screens
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -213,6 +215,34 @@ class ArticleReaderScreenTest {
 
         composeTestRule.onNodeWithTag("reader_image_0").assertIsDisplayed()
         composeTestRule.onNodeWithTag("reader_image_1").assertIsDisplayed()
+    }
+
+    @Test
+    fun readerScreen_imageWithAltText_hasContentDescription() {
+        val content = ArticleContent(
+            title = "Article",
+            items = listOf(ContentItem.Image("https://example.com/photo.jpg", altText = "A scenic photo")),
+        )
+        val viewModel = ArticleReaderViewModel(FakeArticleContentFetcher(Result.success(content)), "https://example.com")
+        composeTestRule.setContent { ArticleReaderScreen(viewModel = viewModel) }
+
+        composeTestRule.onNodeWithTag("reader_image_0")
+            .assertIsDisplayed()
+            .assert(hasContentDescription("A scenic photo"))
+    }
+
+    @Test
+    fun readerScreen_imageWithNullAltText_hasNoContentDescription() {
+        val content = ArticleContent(
+            title = "Article",
+            items = listOf(ContentItem.Image("https://example.com/photo.jpg", altText = null)),
+        )
+        val viewModel = ArticleReaderViewModel(FakeArticleContentFetcher(Result.success(content)), "https://example.com")
+        composeTestRule.setContent { ArticleReaderScreen(viewModel = viewModel) }
+
+        composeTestRule.onNodeWithTag("reader_image_0")
+            .assertIsDisplayed()
+            .assert(hasContentDescription("", substring = true).not())
     }
 
     @Test
