@@ -69,14 +69,22 @@ private class JsoupArticleContentFetcher(
             for (el in contentEl.select("p, li, img[src], a[href]")) {
                 when (el.tagName()) {
                     in blockTags -> {
-                        val runs = extractRuns(el)
+                        // Emit any images nested inside this block element (at any depth) first
+                        for (img in el.select("img[src]")) {
+                            val src = img.absUrl("src")
+                            if (src.isNotBlank()) add(ContentItem.Image(src))
+                        }
+                        val runs = trimBoundaryRuns(extractRuns(el))
                         if (runs.isNotEmpty()) add(ContentItem.Paragraph(runs))
                     }
                     "img" -> {
-                        val srcAttr = el.attr("src")
-                        if (srcAttr.isNotBlank()) {
-                            val alt = el.attr("alt").trim().takeIf { it.isNotBlank() }
-                            add(ContentItem.Image(el.absUrl("src"), altText = alt))
+                        // Skip images that are nested inside a block element — already handled above
+                        if (el.parents().none { it.tagName() in blockTags }) {
+                            val srcAttr = el.attr("src")
+                            if (srcAttr.isNotBlank()) {
+                                val alt = el.attr("alt").trim().takeIf { it.isNotBlank() }
+                                add(ContentItem.Image(el.absUrl("src"), altText = alt))
+                            }
                         }
                     }
                     "a" -> {
@@ -125,6 +133,28 @@ private class JsoupArticleContentFetcher(
             }
         }
         return runs
+    }
+
+    /**
+     * Trims leading whitespace from the first run and trailing whitespace from the last run.
+     * This removes artefact spaces that appear at paragraph boundaries when block-level elements
+     * such as images are stripped from the child list (e.g. `<p><img/> Caption text</p>`).
+     * Interior space-separator runs (e.g. the space between two adjacent inline links) are untouched.
+     */
+    private fun trimBoundaryRuns(runs: List<TextRun>): List<TextRun> {
+        if (runs.isEmpty()) return runs
+        val result = runs.toMutableList()
+        val first = result[0]
+        val trimmedFirst = first.text.trimStart()
+        if (trimmedFirst != first.text) {
+            result[0] = first.copy(text = trimmedFirst)
+        }
+        val last = result[result.lastIndex]
+        val trimmedLast = last.text.trimEnd()
+        if (trimmedLast != last.text) {
+            result[result.lastIndex] = last.copy(text = trimmedLast)
+        }
+        return result.filter { it.text.isNotEmpty() }
     }
 
     companion object {
