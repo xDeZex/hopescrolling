@@ -6,7 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.OpenInBrowser
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -126,7 +126,7 @@ class NavigationTest {
                                     onClick = {},
                                     modifier = Modifier.testTag("open_in_browser_button"),
                                 ) {
-                                    Icon(Icons.Default.Share, contentDescription = "Open in browser")
+                                    Icon(Icons.Default.OpenInBrowser, contentDescription = "Open in browser")
                                 }
                             }
                         },
