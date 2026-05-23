@@ -86,6 +86,7 @@ dependencies {
     ksp(libs.androidx.room.compiler)
     implementation(libs.jsoup)
     implementation(libs.androidx.compose.material.icons.core)
+    implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.coil.compose)
 
     testImplementation(libs.junit)
