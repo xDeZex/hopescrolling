@@ -126,6 +126,18 @@ fun ArticleReaderScreen(viewModel: ArticleReaderViewModel) {
                         .fillMaxWidth()
                         .testTag("reader_error"),
                 )
+                TextButton(
+                    onClick = { viewModel.retry() },
+                    modifier = Modifier.testTag("reader_retry"),
+                ) {
+                    Text("Retry")
+                }
+                TextButton(
+                    onClick = { viewModel.openInBrowser(context) },
+                    modifier = Modifier.testTag("reader_open_in_browser"),
+                ) {
+                    Text("Open in browser")
+                }
             }
         }
     }

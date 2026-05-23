@@ -16,9 +16,11 @@ import coil.Coil
 import coil.ImageLoader
 import coil.test.FakeImageLoaderEngine
 import com.hopescrolling.data.article.ArticleContent
+import com.hopescrolling.data.article.ArticleContentFetcher
 import com.hopescrolling.data.article.ContentItem
 import com.hopescrolling.data.article.TextRun
 import com.hopescrolling.util.FakeArticleContentFetcher
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -57,6 +59,96 @@ class ArticleReaderScreenTest {
     }
 
     @Test
+    fun readerScreen_errorState_showsRetryButton() {
+        val viewModel = ArticleReaderViewModel(
+            FakeArticleContentFetcher(Result.failure(RuntimeException("error"))),
+            "https://example.com/article",
+        )
+        composeTestRule.setContent { ArticleReaderScreen(viewModel = viewModel) }
+
+        composeTestRule.onNodeWithTag("reader_retry").assertIsDisplayed()
+    }
+
+    @Test
+    fun readerScreen_tappingRetry_showsLoadingState() {
+        var fetchCount = 0
+        val fetcher = object : ArticleContentFetcher {
+            override suspend fun fetch(url: String): Result<ArticleContent> {
+                fetchCount++
+                return if (fetchCount == 1) Result.failure(RuntimeException("error"))
+                else awaitCancellation()
+            }
+        }
+        val viewModel = ArticleReaderViewModel(fetcher, "https://example.com/article")
+        composeTestRule.setContent { ArticleReaderScreen(viewModel = viewModel) }
+
+        composeTestRule.onNodeWithTag("reader_retry").performClick()
+
+        composeTestRule.onNodeWithTag("reader_loading").assertIsDisplayed()
+    }
+
+    @Test
+    fun readerScreen_tappingRetry_afterSuccess_showsContent() {
+        val content = ArticleContent(title = "Retry Success", items = listOf(ContentItem.Paragraph(listOf(TextRun("Content")))))
+        var fetchCount = 0
+        val fetcher = object : ArticleContentFetcher {
+            override suspend fun fetch(url: String): Result<ArticleContent> {
+                fetchCount++
+                return if (fetchCount == 1) Result.failure(RuntimeException("error"))
+                else Result.success(content)
+            }
+        }
+        val viewModel = ArticleReaderViewModel(fetcher, "https://example.com/article")
+        composeTestRule.setContent { ArticleReaderScreen(viewModel = viewModel) }
+
+        composeTestRule.onNodeWithTag("reader_retry").performClick()
+
+        composeTestRule.onNodeWithTag("reader_title").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Retry Success").assertIsDisplayed()
+    }
+
+    @Test
+    fun readerScreen_errorState_showsOpenInBrowserButton() {
+        val viewModel = ArticleReaderViewModel(
+            FakeArticleContentFetcher(Result.failure(RuntimeException("error"))),
+            "https://example.com/article",
+        )
+        composeTestRule.setContent { ArticleReaderScreen(viewModel = viewModel) }
+
+        composeTestRule.onNodeWithTag("reader_open_in_browser").assertIsDisplayed()
+    }
+
+    @Test
+    fun readerScreen_tappingOpenInBrowser_firesIntentWithArticleUrl() {
+        val app = ApplicationProvider.getApplicationContext<android.app.Application>()
+        val viewModel = ArticleReaderViewModel(
+            FakeArticleContentFetcher(Result.failure(RuntimeException("error"))),
+            "https://example.com/article",
+        )
+        composeTestRule.setContent { ArticleReaderScreen(viewModel = viewModel) }
+
+        composeTestRule.onNodeWithTag("reader_open_in_browser").performClick()
+
+        val intent = Shadows.shadowOf(app).nextStartedActivity
+        assertEquals("https://example.com/article", intent?.data?.toString())
+    }
+
+    @Test
+    fun readerScreen_tappingOpenInBrowser_showsToastWhenNoBrowserFound() {
+        val app = ApplicationProvider.getApplicationContext<android.app.Application>()
+        Shadows.shadowOf(app).checkActivities(true)
+        val viewModel = ArticleReaderViewModel(
+            FakeArticleContentFetcher(Result.failure(RuntimeException("error"))),
+            "https://example.com/article",
+        )
+        composeTestRule.setContent { ArticleReaderScreen(viewModel = viewModel) }
+
+        composeTestRule.onNodeWithTag("reader_open_in_browser").performClick()
+
+        assertEquals("No browser app found", ShadowToast.getTextOfLatestToast())
+    }
+
+    @Test
     fun readerScreen_showsErrorMessage() {
         val viewModel = ArticleReaderViewModel(
             FakeArticleContentFetcher(Result.failure(RuntimeException("connection refused"))),
@@ -84,7 +176,7 @@ class ArticleReaderScreenTest {
 
         composeTestRule.onNodeWithTag("reader_link_0").performClick()
 
-        assert(ShadowToast.getTextOfLatestToast() == "No browser app found")
+        assertEquals("No browser app found", ShadowToast.getTextOfLatestToast())
     }
 
     @Test
