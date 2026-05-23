@@ -3,12 +3,12 @@ package com.hopescrolling
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.drawable.BitmapDrawable
 import androidx.activity.ComponentActivity
 import androidx.test.core.app.ApplicationProvider
-import coil.Coil
-import coil.ImageLoader
-import coil.test.FakeImageLoaderEngine
+import coil3.ImageLoader
+import coil3.SingletonImageLoader
+import coil3.asImage
+import coil3.test.FakeImageLoaderEngine
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -62,7 +62,7 @@ import org.robolectric.annotation.GraphicsMode
 import java.io.File
 import java.io.FileOutputStream
 
-@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class, coil3.annotation.DelicateCoilApi::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "w360dp-h800dp-xxhdpi")
 @RunWith(RobolectricTestRunner::class)
@@ -89,15 +89,15 @@ class ScreenshotTest {
         val placeholder = Bitmap.createBitmap(720, 300, Bitmap.Config.ARGB_8888)
             .also { Canvas(it).drawColor(Color.DKGRAY) }
         val engine = FakeImageLoaderEngine.Builder()
-            .default(BitmapDrawable(context.resources, placeholder))
+            .default(placeholder.asImage())
             .build()
-        Coil.setImageLoader(ImageLoader.Builder(context).components { add(engine) }.build())
+        SingletonImageLoader.setUnsafe(ImageLoader.Builder(context).components { add(engine) }.build())
     }
 
     @After
     fun tearDown() {
         Dispatchers.resetMain()
-        Coil.reset()
+        SingletonImageLoader.reset()
     }
 
     private fun saveScreenshot(name: String) {
