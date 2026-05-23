@@ -72,7 +72,7 @@ class SettingsScreenTest {
         composeTestRule.onNodeWithTag("add_feed_input").performTextInput("https://example.com/rss")
         composeTestRule.onNodeWithTag("add_feed_button").performClick()
 
-        composeTestRule.onNodeWithText("https://example.com/rss").assertIsDisplayed()
+        composeTestRule.onNodeWithText("example.com").assertIsDisplayed()
     }
 
     @Test

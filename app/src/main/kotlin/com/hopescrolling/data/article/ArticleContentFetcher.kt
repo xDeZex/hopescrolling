@@ -59,8 +59,10 @@ private class JsoupArticleContentFetcher(
                         if (runs.isNotEmpty()) add(ContentItem.Paragraph(runs))
                     }
                     "img" -> {
-                        val src = el.absUrl("src")
-                        if (src.isNotBlank()) add(ContentItem.Image(src))
+                        val srcAttr = el.attr("src")
+                        if (srcAttr.isNotBlank()) {
+                            add(ContentItem.Image(el.absUrl("src")))
+                        }
                     }
                     "a" -> {
                         if (el.parents().none { it.tagName() in blockTags } && el.select("img").isEmpty()) {
