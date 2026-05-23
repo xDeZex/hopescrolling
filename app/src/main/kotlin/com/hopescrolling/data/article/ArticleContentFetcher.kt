@@ -23,26 +23,31 @@ private class JsoupArticleContentFetcher(
 ) : ArticleContentFetcher {
     override suspend fun fetch(url: String): Result<ArticleContent> = withContext(dispatcher) {
         runCatching {
-            val html = fetchHtml(url)
-            parseContent(html, url)
+            val doc = fetchDocument(url)
+            parseContent(doc)
         }
     }
 
-    private fun fetchHtml(url: String): String {
+    private fun fetchDocument(url: String): Document {
         val connection = URL(url).openConnection() as HttpURLConnection
         try {
             connection.connectTimeout = 10_000
             connection.readTimeout = 30_000
             val responseCode = connection.responseCode
             if (responseCode !in 200..299) throw IOException("HTTP $responseCode")
-            return connection.inputStream.bufferedReader().readText()
+            val charsetName = connection.contentType
+                ?.substringAfter("charset=", "")
+                ?.substringBefore(";")
+                ?.trim()
+                ?.removeSurrounding("\"")
+                ?.takeIf { it.isNotBlank() }
+            return Jsoup.parse(connection.inputStream, charsetName, url)
         } finally {
             connection.disconnect()
         }
     }
 
-    private fun parseContent(html: String, url: String): ArticleContent {
-        val doc = Jsoup.parse(html, url)
+    private fun parseContent(doc: Document): ArticleContent {
         val title = doc.title()
         val contentEl = findContentElement(doc)
         val blockTags = setOf("p", "li")
