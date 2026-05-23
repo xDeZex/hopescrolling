@@ -574,4 +574,60 @@ class ArticleContentFetcherTest {
 
         assertEquals(listOf(para("Para")), content.items)
     }
+
+    @Test
+    fun `301 redirect is followed to new url`() = runTest {
+        val html = "<html><body><article><p>Redirected</p></article></body></html>"
+        val finalUrl = server.url("/final").toString()
+        server.enqueue(MockResponse().setResponseCode(301).addHeader("Location", finalUrl))
+        server.enqueue(MockResponse().setBody(html).setResponseCode(200))
+
+        val content = jsoupArticleContentFetcher().fetch(server.url("/original").toString()).getOrThrow()
+
+        assertEquals(listOf(para("Redirected")), content.items)
+    }
+
+    @Test
+    fun `302 redirect is followed to new url`() = runTest {
+        val html = "<html><body><article><p>Redirected 302</p></article></body></html>"
+        val finalUrl = server.url("/final").toString()
+        server.enqueue(MockResponse().setResponseCode(302).addHeader("Location", finalUrl))
+        server.enqueue(MockResponse().setBody(html).setResponseCode(200))
+
+        val content = jsoupArticleContentFetcher().fetch(server.url("/original").toString()).getOrThrow()
+
+        assertEquals(listOf(para("Redirected 302")), content.items)
+    }
+
+    @Test
+    fun `too many redirects returns failure`() = runTest {
+        val url = server.url("/feed").toString()
+        repeat(5) { server.enqueue(MockResponse().setResponseCode(301).addHeader("Location", url)) }
+
+        val result = jsoupArticleContentFetcher().fetch(url)
+
+        assertTrue(result.isFailure)
+        assertTrue(result.exceptionOrNull()?.message?.contains("Too many redirects") == true)
+    }
+
+    @Test
+    fun `relative Location header is resolved against base url`() = runTest {
+        val html = "<html><body><article><p>Relative redirect</p></article></body></html>"
+        server.enqueue(MockResponse().setResponseCode(301).addHeader("Location", "/final"))
+        server.enqueue(MockResponse().setBody(html).setResponseCode(200))
+
+        val content = jsoupArticleContentFetcher().fetch(server.url("/original").toString()).getOrThrow()
+
+        assertEquals(listOf(para("Relative redirect")), content.items)
+    }
+
+    @Test
+    fun `redirect with no Location header returns failure`() = runTest {
+        server.enqueue(MockResponse().setResponseCode(301))
+
+        val result = jsoupArticleContentFetcher().fetch(server.url("/original").toString())
+
+        assertTrue(result.isFailure)
+        assertTrue(result.exceptionOrNull()?.message?.contains("no Location header") == true)
+    }
 }

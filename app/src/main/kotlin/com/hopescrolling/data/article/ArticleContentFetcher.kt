@@ -28,20 +28,33 @@ private class JsoupArticleContentFetcher(
         }
     }
 
-    private fun fetchDocument(url: String): Document {
+    private fun fetchDocument(url: String): Document = fetchDocumentFollowingRedirects(url, remainingRedirects = 5)
+
+    private fun fetchDocumentFollowingRedirects(url: String, remainingRedirects: Int): Document {
+        if (remainingRedirects <= 0) throw IOException("Too many redirects for $url")
         val connection = URL(url).openConnection() as HttpURLConnection
-        try {
-            connection.connectTimeout = 10_000
-            connection.readTimeout = 30_000
+        connection.instanceFollowRedirects = false
+        connection.connectTimeout = 10_000
+        connection.readTimeout = 30_000
+        return try {
             val responseCode = connection.responseCode
-            if (responseCode !in 200..299) throw IOException("HTTP $responseCode")
-            val charsetName = connection.contentType
-                ?.substringAfter("charset=", "")
-                ?.substringBefore(";")
-                ?.trim()
-                ?.removeSurrounding("\"")
-                ?.takeIf { it.isNotBlank() }
-            return Jsoup.parse(connection.inputStream, charsetName, url)
+            when {
+                responseCode in 300..399 -> {
+                    val location = connection.getHeaderField("Location")
+                        ?: throw IOException("Redirect with no Location header for $url")
+                    fetchDocumentFollowingRedirects(URL(URL(url), location).toString(), remainingRedirects - 1)
+                }
+                responseCode !in 200..299 -> throw IOException("HTTP $responseCode")
+                else -> {
+                    val charsetName = connection.contentType
+                        ?.substringAfter("charset=", "")
+                        ?.substringBefore(";")
+                        ?.trim()
+                        ?.removeSurrounding("\"")
+                        ?.takeIf { it.isNotBlank() }
+                    Jsoup.parse(connection.inputStream, charsetName, url)
+                }
+            }
         } finally {
             connection.disconnect()
         }
