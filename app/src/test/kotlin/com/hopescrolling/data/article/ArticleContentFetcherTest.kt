@@ -410,4 +410,56 @@ class ArticleContentFetcherTest {
             content.items,
         )
     }
+
+    @Test
+    fun `falls back to Jsoup auto-detection when Content-Type has no charset`() = runTest {
+        val html = "<html><body><article><p>Hello</p></article></body></html>"
+        server.enqueue(
+            MockResponse()
+                .setBody(html)
+                .setHeader("Content-Type", "text/html")
+                .setResponseCode(200)
+        )
+
+        val content = jsoupArticleContentFetcher().fetch(server.url("/").toString()).getOrThrow()
+
+        val text = content.items.filterIsInstance<ContentItem.Paragraph>().first().runs.first().text
+        assertEquals("Hello", text)
+    }
+
+    @Test
+    fun `decodes body when Content-Type charset is quoted`() = runTest {
+        val isoHtml = "<html><body><article><p>Café au lait</p></article></body></html>"
+        val isoBytes = isoHtml.toByteArray(Charsets.ISO_8859_1)
+        val buffer = okio.Buffer().write(isoBytes)
+        server.enqueue(
+            MockResponse()
+                .setBody(buffer)
+                .setHeader("Content-Type", "text/html; charset=\"iso-8859-1\"")
+                .setResponseCode(200)
+        )
+
+        val content = jsoupArticleContentFetcher().fetch(server.url("/").toString()).getOrThrow()
+
+        val text = content.items.filterIsInstance<ContentItem.Paragraph>().first().runs.first().text
+        assertEquals("Café au lait", text)
+    }
+
+    @Test
+    fun `decodes body using charset declared in Content-Type header`() = runTest {
+        val isoHtml = "<html><body><article><p>Café au lait</p></article></body></html>"
+        val isoBytes = isoHtml.toByteArray(Charsets.ISO_8859_1)
+        val buffer = okio.Buffer().write(isoBytes)
+        server.enqueue(
+            MockResponse()
+                .setBody(buffer)
+                .setHeader("Content-Type", "text/html; charset=iso-8859-1")
+                .setResponseCode(200)
+        )
+
+        val content = jsoupArticleContentFetcher().fetch(server.url("/").toString()).getOrThrow()
+
+        val text = content.items.filterIsInstance<ContentItem.Paragraph>().first().runs.first().text
+        assertEquals("Café au lait", text)
+    }
 }
