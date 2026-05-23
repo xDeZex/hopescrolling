@@ -40,7 +40,8 @@ class SettingsViewModel(
     fun addFeed(url: String) {
         viewModelScope.launch {
             val normalizedUrl = if (url.startsWith("http://") || url.startsWith("https://")) url else "https://$url"
-            repository.add(FeedSource(id = UUID.randomUUID().toString(), name = normalizedUrl, url = normalizedUrl))
+            val name = runCatching { java.net.URI(normalizedUrl).host }.getOrNull() ?: url
+            repository.add(FeedSource(id = UUID.randomUUID().toString(), name = name, url = normalizedUrl))
         }
     }
 

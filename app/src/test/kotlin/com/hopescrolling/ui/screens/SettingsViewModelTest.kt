@@ -69,7 +69,20 @@ class SettingsViewModelTest {
         val sources = viewModel.feedSources.first()
         assertEquals(1, sources.size)
         assertEquals("https://example.com/feed", sources[0].url)
-        assertEquals("https://example.com/feed", sources[0].name)
+        assertEquals("example.com", sources[0].name)
+    }
+
+    @Test
+    fun `addFeed uses hostname as default name for fully-qualified url`() = runTest {
+        val repo = FakeFeedSourceRepository()
+        val viewModel = SettingsViewModel(repo, FakeAppUpdateRepository())
+
+        viewModel.addFeed("https://feeds.example.com/rss")
+
+        val sources = viewModel.feedSources.first()
+        assertEquals(1, sources.size)
+        assertEquals("https://feeds.example.com/rss", sources[0].url)
+        assertEquals("feeds.example.com", sources[0].name)
     }
 
     @Test
