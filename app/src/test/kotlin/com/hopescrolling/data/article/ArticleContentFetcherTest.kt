@@ -698,4 +698,64 @@ class ArticleContentFetcherTest {
         assertTrue(result.isFailure)
         assertTrue(result.exceptionOrNull()?.message?.contains("no Location header") == true)
     }
+
+    @Test
+    fun `img inside p with caption text emits image then caption without duplication`() = runTest {
+        val html = """
+            <html><body><article>
+                <p><img src="https://example.com/photo.jpg"/> Caption text</p>
+            </article></body></html>
+        """.trimIndent()
+        server.enqueue(MockResponse().setBody(html).setResponseCode(200))
+
+        val content = jsoupArticleContentFetcher().fetch(server.url("/").toString()).getOrThrow()
+
+        assertEquals(
+            listOf(
+                ContentItem.Image("https://example.com/photo.jpg"),
+                para("Caption text"),
+            ),
+            content.items,
+        )
+    }
+
+    @Test
+    fun `img inside p with no other text emits only image no empty paragraph`() = runTest {
+        val html = """
+            <html><body><article>
+                <p><img src="https://example.com/photo.jpg"/></p>
+            </article></body></html>
+        """.trimIndent()
+        server.enqueue(MockResponse().setBody(html).setResponseCode(200))
+
+        val content = jsoupArticleContentFetcher().fetch(server.url("/").toString()).getOrThrow()
+
+        assertEquals(
+            listOf(ContentItem.Image("https://example.com/photo.jpg")),
+            content.items,
+        )
+    }
+
+    @Test
+    fun `img in middle of p emits image then paragraph with surrounding text runs`() = runTest {
+        val html = """
+            <html><body><article>
+                <p>Text before <img src="https://example.com/photo.jpg"/> text after</p>
+            </article></body></html>
+        """.trimIndent()
+        server.enqueue(MockResponse().setBody(html).setResponseCode(200))
+
+        val content = jsoupArticleContentFetcher().fetch(server.url("/").toString()).getOrThrow()
+
+        assertEquals(
+            listOf(
+                ContentItem.Image("https://example.com/photo.jpg"),
+                ContentItem.Paragraph(listOf(
+                    TextRun("Text before "),
+                    TextRun(" text after"),
+                )),
+            ),
+            content.items,
+        )
+    }
 }
