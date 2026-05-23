@@ -35,7 +35,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
+import coil3.compose.AsyncImage
 import com.hopescrolling.data.article.ContentItem
 import com.hopescrolling.data.article.TextRun
 import com.hopescrolling.ui.theme.Spacing

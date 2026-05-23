@@ -12,9 +12,10 @@ import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
-import coil.Coil
-import coil.ImageLoader
-import coil.test.FakeImageLoaderEngine
+import coil3.ImageLoader
+import coil3.SingletonImageLoader
+import coil3.asImage
+import coil3.test.FakeImageLoaderEngine
 import com.hopescrolling.data.article.ArticleContent
 import com.hopescrolling.data.article.ArticleContentFetcher
 import com.hopescrolling.data.article.ContentItem
@@ -35,7 +36,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
 import org.robolectric.shadows.ShadowToast
 
-@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class, coil.annotation.ExperimentalCoilApi::class)
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class, coil3.annotation.DelicateCoilApi::class)
 @RunWith(RobolectricTestRunner::class)
 class ArticleReaderScreenTest {
 
@@ -47,15 +48,15 @@ class ArticleReaderScreenTest {
         Dispatchers.setMain(UnconfinedTestDispatcher())
         val context = ApplicationProvider.getApplicationContext<android.app.Application>()
         val engine = FakeImageLoaderEngine.Builder()
-            .default(ColorDrawable(Color.TRANSPARENT))
+            .default(ColorDrawable(Color.TRANSPARENT).asImage())
             .build()
-        Coil.setImageLoader(ImageLoader.Builder(context).components { add(engine) }.build())
+        SingletonImageLoader.setUnsafe(ImageLoader.Builder(context).components { add(engine) }.build())
     }
 
     @After
     fun tearDown() {
         Dispatchers.resetMain()
-        Coil.reset()
+        SingletonImageLoader.reset()
     }
 
     @Test
