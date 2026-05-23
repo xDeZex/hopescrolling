@@ -19,6 +19,8 @@ Spawn a code review subagent with the right context and instructions.
    
    In both cases the diff tells the reviewer which lines changed. Pass it verbatim — the reviewer reads the full files itself for context.
 
+   **If OpenSpec context will be gathered (step 2):** strip `openspec/changes/**` file sections from the diff before passing it. Those files are already provided as structured context; including them in the diff is redundant.
+
 2. **Gather OpenSpec context** (skip if no active change)
 
    Run `openspec list --json` to check for an active change. If one exists:
