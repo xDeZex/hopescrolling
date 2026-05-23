@@ -462,4 +462,19 @@ class ArticleContentFetcherTest {
         val text = content.items.filterIsInstance<ContentItem.Paragraph>().first().runs.first().text
         assertEquals("Café au lait", text)
     }
+
+    @Test
+    fun `ignores img elements with empty src`() = runTest {
+        val html = """
+            <html><body><article>
+                <p>Para</p>
+                <img src=""/>
+            </article></body></html>
+        """.trimIndent()
+        server.enqueue(MockResponse().setBody(html).setResponseCode(200))
+
+        val content = jsoupArticleContentFetcher().fetch(server.url("/").toString()).getOrThrow()
+
+        assertEquals(listOf(para("Para")), content.items)
+    }
 }
