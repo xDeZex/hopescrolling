@@ -10,9 +10,11 @@ Before starting any work, run `git fetch origin && git rebase origin/main` to en
 
 Each PR must have exactly one commit and must target `main`. All fixes and follow-ups go into the same commit via `git commit --amend`, not as new commits. If the branch contains multiple unrelated commits, first fetch and check whether any earlier PRs have already merged into `main` (`git fetch origin && git log origin/main..HEAD`) — the branch may look clean once main is up to date. Only if genuinely unrelated commits remain should you create a separate PR for each by cherry-picking onto a fresh branch from `main`.
 
-When asked to "automerge": fetch origin, check `git log origin/main..HEAD` and open PRs (`gh pr list`) to understand the current state, then create a PR for the latest commit and enable automerge (`gh pr merge --auto --rebase`).
+When asked to "automerge": fetch origin, check `git log origin/main..HEAD` and open PRs (`gh pr list`) to understand the current state. If the commit implements an OpenSpec change, archive it first (`/opsx:archive`) and amend the commit to include the archived change. Then create a PR for the latest commit and enable automerge (`gh pr merge --auto --rebase`).
 
-After every commit, invoke the `code-review` skill with `git show HEAD` and act on findings before proceeding. If the commit is amended, re-run the review on the amended commit before considering the work done.
+Before committing, do a quick self-review of `git diff HEAD`. Catch surface-level issues yourself so the reviewer only sees substantive ones.
+
+After every commit, invoke the `code-review` skill with `git show HEAD` and act on findings before proceeding. If the commit is amended, re-run the review — unless the amend contains only pure style or naming fixes (import order, test rename, comment wording), in which case skip the re-review.
 
 For each reviewer finding, fix it — via amend if introduced by this commit, inline otherwise. Only file a GitHub issue when the fix is too large or too risky to do now. Default to fixing, not filing.
 
