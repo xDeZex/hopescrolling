@@ -75,7 +75,8 @@ private class JsoupArticleContentFetcher(
                     "img" -> {
                         val srcAttr = el.attr("src")
                         if (srcAttr.isNotBlank()) {
-                            add(ContentItem.Image(el.absUrl("src")))
+                            val alt = el.attr("alt").trim().takeIf { it.isNotBlank() }
+                            add(ContentItem.Image(el.absUrl("src"), altText = alt))
                         }
                     }
                     "a" -> {

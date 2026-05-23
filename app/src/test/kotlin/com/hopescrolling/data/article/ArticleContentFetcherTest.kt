@@ -305,9 +305,9 @@ class ArticleContentFetcherTest {
         assertEquals(
             listOf(
                 para("First para"),
-                ContentItem.Image("https://example.com/photo.jpg"),
+                ContentItem.Image("https://example.com/photo.jpg", altText = "A photo"),
                 para("Second para"),
-                ContentItem.Image("https://example.com/chart.png"),
+                ContentItem.Image("https://example.com/chart.png", altText = "A chart"),
             ),
             content.items,
         )
@@ -558,6 +558,74 @@ class ArticleContentFetcherTest {
         assertEquals(2, links.size)
         assertEquals("Read more about our newsletter", links[0].text)
         assertEquals("Real link", links[1].text)
+    }
+
+    @Test
+    fun `captures alt text from img element`() = runTest {
+        val html = """
+            <html><body><article>
+                <img src="https://example.com/photo.jpg" alt="A descriptive caption"/>
+            </article></body></html>
+        """.trimIndent()
+        server.enqueue(MockResponse().setBody(html).setResponseCode(200))
+
+        val content = jsoupArticleContentFetcher().fetch(server.url("/").toString()).getOrThrow()
+
+        assertEquals(
+            listOf(ContentItem.Image("https://example.com/photo.jpg", altText = "A descriptive caption")),
+            content.items,
+        )
+    }
+
+    @Test
+    fun `alt text is null when img has no alt attribute`() = runTest {
+        val html = """
+            <html><body><article>
+                <img src="https://example.com/photo.jpg"/>
+            </article></body></html>
+        """.trimIndent()
+        server.enqueue(MockResponse().setBody(html).setResponseCode(200))
+
+        val content = jsoupArticleContentFetcher().fetch(server.url("/").toString()).getOrThrow()
+
+        assertEquals(
+            listOf(ContentItem.Image("https://example.com/photo.jpg", altText = null)),
+            content.items,
+        )
+    }
+
+    @Test
+    fun `alt text is null when img has empty alt attribute`() = runTest {
+        val html = """
+            <html><body><article>
+                <img src="https://example.com/photo.jpg" alt=""/>
+            </article></body></html>
+        """.trimIndent()
+        server.enqueue(MockResponse().setBody(html).setResponseCode(200))
+
+        val content = jsoupArticleContentFetcher().fetch(server.url("/").toString()).getOrThrow()
+
+        assertEquals(
+            listOf(ContentItem.Image("https://example.com/photo.jpg", altText = null)),
+            content.items,
+        )
+    }
+
+    @Test
+    fun `alt text is null when img has whitespace-only alt attribute`() = runTest {
+        val html = """
+            <html><body><article>
+                <img src="https://example.com/photo.jpg" alt="   "/>
+            </article></body></html>
+        """.trimIndent()
+        server.enqueue(MockResponse().setBody(html).setResponseCode(200))
+
+        val content = jsoupArticleContentFetcher().fetch(server.url("/").toString()).getOrThrow()
+
+        assertEquals(
+            listOf(ContentItem.Image("https://example.com/photo.jpg", altText = null)),
+            content.items,
+        )
     }
 
     @Test
