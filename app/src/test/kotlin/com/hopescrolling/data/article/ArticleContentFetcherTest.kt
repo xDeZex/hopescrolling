@@ -464,6 +464,103 @@ class ArticleContentFetcherTest {
     }
 
     @Test
+    fun `filters standalone links whose text matches common nav labels`() = runTest {
+        val html = """
+            <html><body><article>
+                <p>Real content here.</p>
+                <a href="https://example.com/share">Share</a>
+                <a href="https://example.com/home">Home</a>
+                <a href="https://example.com/subscribe">Subscribe</a>
+                <a href="https://example.com/real">A real link</a>
+            </article></body></html>
+        """.trimIndent()
+        server.enqueue(MockResponse().setBody(html).setResponseCode(200))
+
+        val content = jsoupArticleContentFetcher().fetch(server.url("/").toString()).getOrThrow()
+
+        val links = content.items.filterIsInstance<ContentItem.Link>()
+        assertEquals(1, links.size)
+        assertEquals("A real link", links.first().text)
+    }
+
+    @Test
+    fun `nav label filtering is case-insensitive`() = runTest {
+        val html = """
+            <html><body><article>
+                <p>Content</p>
+                <a href="https://example.com/share">SHARE</a>
+                <a href="https://example.com/login">Login</a>
+                <a href="https://example.com/keep">Keep this</a>
+            </article></body></html>
+        """.trimIndent()
+        server.enqueue(MockResponse().setBody(html).setResponseCode(200))
+
+        val content = jsoupArticleContentFetcher().fetch(server.url("/").toString()).getOrThrow()
+
+        val links = content.items.filterIsInstance<ContentItem.Link>()
+        assertEquals(listOf(ContentItem.Link("Keep this", "https://example.com/keep")), links)
+    }
+
+    @Test
+    fun `deduplicates standalone links with the same href keeping the first`() = runTest {
+        val html = """
+            <html><body><article>
+                <p>Content</p>
+                <a href="https://example.com/article">Read the article</a>
+                <a href="https://example.com/article">Read the article</a>
+                <a href="https://example.com/other">Other link</a>
+            </article></body></html>
+        """.trimIndent()
+        server.enqueue(MockResponse().setBody(html).setResponseCode(200))
+
+        val content = jsoupArticleContentFetcher().fetch(server.url("/").toString()).getOrThrow()
+
+        val links = content.items.filterIsInstance<ContentItem.Link>()
+        assertEquals(2, links.size)
+        assertEquals("Read the article", links[0].text)
+        assertEquals("Other link", links[1].text)
+    }
+
+    @Test
+    fun `filters additional common nav labels like more next and search`() = runTest {
+        val html = """
+            <html><body><article>
+                <p>Content</p>
+                <a href="https://example.com/more">More</a>
+                <a href="https://example.com/next">Next</a>
+                <a href="https://example.com/search">Search</a>
+                <a href="https://example.com/tweet">Tweet</a>
+                <a href="https://example.com/keep">Keep this</a>
+            </article></body></html>
+        """.trimIndent()
+        server.enqueue(MockResponse().setBody(html).setResponseCode(200))
+
+        val content = jsoupArticleContentFetcher().fetch(server.url("/").toString()).getOrThrow()
+
+        val links = content.items.filterIsInstance<ContentItem.Link>()
+        assertEquals(listOf(ContentItem.Link("Keep this", "https://example.com/keep")), links)
+    }
+
+    @Test
+    fun `nav label filtering does not match text that merely contains a label as substring`() = runTest {
+        val html = """
+            <html><body><article>
+                <p>Content</p>
+                <a href="https://example.com/read-more-here">Read more about our newsletter</a>
+                <a href="https://example.com/real">Real link</a>
+            </article></body></html>
+        """.trimIndent()
+        server.enqueue(MockResponse().setBody(html).setResponseCode(200))
+
+        val content = jsoupArticleContentFetcher().fetch(server.url("/").toString()).getOrThrow()
+
+        val links = content.items.filterIsInstance<ContentItem.Link>()
+        assertEquals(2, links.size)
+        assertEquals("Read more about our newsletter", links[0].text)
+        assertEquals("Real link", links[1].text)
+    }
+
+    @Test
     fun `ignores img elements with empty src`() = runTest {
         val html = """
             <html><body><article>

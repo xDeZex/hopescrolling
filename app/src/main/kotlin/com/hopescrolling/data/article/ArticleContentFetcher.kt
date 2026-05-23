@@ -51,6 +51,7 @@ private class JsoupArticleContentFetcher(
         val title = doc.title()
         val contentEl = findContentElement(doc)
         val blockTags = setOf("p", "li")
+        val seenLinkHrefs = mutableSetOf<String>()
         val items = buildList {
             for (el in contentEl.select("p, li, img[src], a[href]")) {
                 when (el.tagName()) {
@@ -68,7 +69,9 @@ private class JsoupArticleContentFetcher(
                         if (el.parents().none { it.tagName() in blockTags } && el.select("img").isEmpty()) {
                             val text = el.text().trim()
                             val href = el.absUrl("href")
-                            if (text.isNotBlank() && href.isNotBlank()) add(ContentItem.Link(text, href))
+                            if (text.isNotBlank() && href.isNotBlank() && !isNavLabel(text) && seenLinkHrefs.add(href)) {
+                                add(ContentItem.Link(text, href))
+                            }
                         }
                     }
                 }
@@ -115,6 +118,17 @@ private class JsoupArticleContentFetcher(
             "strong", "em", "b", "i", "span", "u", "s", "del", "ins",
             "mark", "small", "sup", "sub", "abbr", "cite", "q", "code",
         )
+
+        private val navLabels = setOf(
+            "share", "tweet", "facebook", "home", "about", "contact",
+            "subscribe", "newsletter", "follow", "sign in", "log in",
+            "login", "register", "menu", "navigation", "skip to content",
+            "back to top", "related", "comments", "read more", "see also",
+            "more", "next", "previous", "prev", "search", "tags", "categories",
+        )
+
+        private fun isNavLabel(text: String): Boolean =
+            text.lowercase() in navLabels
     }
 
     private fun findContentElement(doc: Document): Element =
