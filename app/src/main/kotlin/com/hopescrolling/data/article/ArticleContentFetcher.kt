@@ -67,7 +67,12 @@ private class JsoupArticleContentFetcher(
                 }
             }
         }
-        return ArticleContent(title = title, items = items)
+        val rawText = contentEl.text()
+        val finalItems = if (items.isEmpty() && rawText.isNotBlank())
+            listOf(ContentItem.Paragraph(listOf(TextRun(rawText))))
+        else
+            items
+        return ArticleContent(title = title, items = finalItems)
     }
 
     private fun extractRuns(el: Element): List<TextRun> {
