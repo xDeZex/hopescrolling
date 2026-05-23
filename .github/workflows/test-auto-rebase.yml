@@ -1,0 +1,26 @@
+name: Test auto-rebase script
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - .github/scripts/auto-rebase.sh
+      - .github/scripts/auto-rebase.bats
+  pull_request:
+    paths:
+      - .github/scripts/auto-rebase.sh
+      - .github/scripts/auto-rebase.bats
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install BATS
+        run: |
+          sudo apt-get install -y bats
+
+      - name: Run auto-rebase tests
+        run: bats .github/scripts/auto-rebase.bats
