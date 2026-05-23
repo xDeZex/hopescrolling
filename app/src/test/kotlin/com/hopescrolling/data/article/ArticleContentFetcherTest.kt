@@ -397,4 +397,17 @@ class ArticleContentFetcherTest {
             content.items,
         )
     }
+
+    @Test
+    fun `falls back to element text when article has no p or li tags`() = runTest {
+        val html = "<html><body><article>Direct text with no paragraph tags.</article></body></html>"
+        server.enqueue(MockResponse().setBody(html).setResponseCode(200))
+
+        val content = jsoupArticleContentFetcher().fetch(server.url("/").toString()).getOrThrow()
+
+        assertEquals(
+            listOf(ContentItem.Paragraph(listOf(TextRun("Direct text with no paragraph tags.")))),
+            content.items,
+        )
+    }
 }
