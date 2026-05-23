@@ -1,5 +1,7 @@
 package com.hopescrolling.data.article
 
+import kotlin.test.assertContains
+import kotlin.test.assertFailsWith
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import okhttp3.mockwebserver.MockResponse
@@ -38,8 +40,8 @@ class RssFeedFetcherTest {
         server.enqueue(MockResponse().setResponseCode(404))
         val fetcher = httpRssFeedFetcher(UnconfinedTestDispatcher(testScheduler))
         val url = server.url("/feed").toString()
-        val ex = assertThrowsSuspend(IOException::class.java) { fetcher.fetch(url) }
-        assert(ex.message!!.contains("404")) { "Expected 404 in message: ${ex.message}" }
+        val ex = assertFailsWith<IOException> { fetcher.fetch(url) }
+        assertContains(ex.message.orEmpty(), "404", message = "Expected 404 in message: ${ex.message}")
     }
 
     @Test
@@ -47,14 +49,15 @@ class RssFeedFetcherTest {
         server.enqueue(MockResponse().setResponseCode(500))
         val fetcher = httpRssFeedFetcher(UnconfinedTestDispatcher(testScheduler))
         val url = server.url("/feed").toString()
-        val ex = assertThrowsSuspend(IOException::class.java) { fetcher.fetch(url) }
-        assert(ex.message!!.contains("500")) { "Expected 500 in message: ${ex.message}" }
+        val ex = assertFailsWith<IOException> { fetcher.fetch(url) }
+        assertContains(ex.message.orEmpty(), "500", message = "Expected 500 in message: ${ex.message}")
     }
 
     @Test
     fun `malformed url throws IOException`() = runTest {
         val fetcher = httpRssFeedFetcher(UnconfinedTestDispatcher(testScheduler))
-        assertThrowsSuspend(IOException::class.java) { fetcher.fetch("not-a-url") }
+        val ex = assertFailsWith<IOException> { fetcher.fetch("not-a-url") }
+        assertContains(ex.message.orEmpty(), "not-a-url", message = "Expected malformed URL in message: ${ex.message}")
     }
 
     @Test
@@ -90,8 +93,8 @@ class RssFeedFetcherTest {
         val url = server.url("/feed").toString()
         repeat(5) { server.enqueue(MockResponse().setResponseCode(301).addHeader("Location", url)) }
         val fetcher = httpRssFeedFetcher(UnconfinedTestDispatcher(testScheduler))
-        val ex = assertThrowsSuspend(IOException::class.java) { fetcher.fetch(url) }
-        assert(ex.message!!.contains("Too many redirects")) { "Expected 'Too many redirects' in: ${ex.message}" }
+        val ex = assertFailsWith<IOException> { fetcher.fetch(url) }
+        assertContains(ex.message.orEmpty(), "Too many redirects", message = "Expected 'Too many redirects' in: ${ex.message}")
     }
 
     @Test
@@ -109,15 +112,5 @@ class RssFeedFetcherTest {
         val fetcher = httpRssFeedFetcher(UnconfinedTestDispatcher(testScheduler))
         val result = fetcher.fetch(server.url("/feed").toString())
         assertEquals("<atom/>", result)
-    }
-
-    private suspend fun <T : Throwable> assertThrowsSuspend(clazz: Class<T>, block: suspend () -> Unit): T {
-        try {
-            block()
-            throw AssertionError("Expected ${clazz.simpleName} to be thrown")
-        } catch (e: Throwable) {
-            if (clazz.isInstance(e)) @Suppress("UNCHECKED_CAST") return e as T
-            throw e
-        }
     }
 }
