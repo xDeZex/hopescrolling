@@ -141,6 +141,35 @@ class ScreenshotTest {
     }
 
     @OptIn(ExperimentalMaterial3Api::class)
+    private fun setReaderContent(viewModel: ArticleReaderViewModel) {
+        composeTestRule.setContent {
+            HopescrollingTheme {
+                Scaffold(
+                    topBar = {
+                        TopAppBar(
+                            title = {},
+                            navigationIcon = {
+                                IconButton(onClick = {}) {
+                                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                                }
+                            },
+                            actions = {
+                                IconButton(onClick = {}) {
+                                    Icon(Icons.Default.OpenInBrowser, contentDescription = "Open in browser")
+                                }
+                            },
+                        )
+                    },
+                ) { padding ->
+                    Box(modifier = Modifier.padding(padding)) {
+                        ArticleReaderScreen(viewModel = viewModel)
+                    }
+                }
+            }
+        }
+    }
+
+    @OptIn(ExperimentalMaterial3Api::class)
     private fun setSettingsContent(viewModel: SettingsViewModel) {
         composeTestRule.setContent {
             HopescrollingTheme {
@@ -247,7 +276,6 @@ class ScreenshotTest {
         assertTrue(File(screenshotsDir, "timeline_screen_loading.png").exists())
     }
 
-    @OptIn(ExperimentalMaterial3Api::class)
     @Test
     fun screenshot_articleReaderScreen_success() {
         val content = ArticleContent(
@@ -263,36 +291,11 @@ class ScreenshotTest {
             FakeArticleContentFetcher(Result.success(content)),
             "https://example.com/article",
         )
-        composeTestRule.setContent {
-            HopescrollingTheme {
-                Scaffold(
-                    topBar = {
-                        TopAppBar(
-                            title = {},
-                            navigationIcon = {
-                                IconButton(onClick = {}) {
-                                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                                }
-                            },
-                            actions = {
-                                IconButton(onClick = {}) {
-                                    Icon(Icons.Default.OpenInBrowser, contentDescription = "Open in browser")
-                                }
-                            },
-                        )
-                    },
-                ) { padding ->
-                    Box(modifier = Modifier.padding(padding)) {
-                        ArticleReaderScreen(viewModel = viewModel)
-                    }
-                }
-            }
-        }
+        setReaderContent(viewModel)
         saveScreenshot("article_reader_success")
         assertTrue(File(screenshotsDir, "article_reader_success.png").exists())
     }
 
-    @OptIn(ExperimentalMaterial3Api::class)
     @Test
     fun screenshot_articleReaderScreen_svgImage() {
         val content = ArticleContent(
@@ -307,37 +310,12 @@ class ScreenshotTest {
             FakeArticleContentFetcher(Result.success(content)),
             "https://example.com/article",
         )
-        composeTestRule.setContent {
-            HopescrollingTheme {
-                Scaffold(
-                    topBar = {
-                        TopAppBar(
-                            title = {},
-                            navigationIcon = {
-                                IconButton(onClick = {}) {
-                                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                                }
-                            },
-                            actions = {
-                                IconButton(onClick = {}) {
-                                    Icon(Icons.Default.OpenInBrowser, contentDescription = "Open in browser")
-                                }
-                            },
-                        )
-                    },
-                ) { padding ->
-                    Box(modifier = Modifier.padding(padding)) {
-                        ArticleReaderScreen(viewModel = viewModel)
-                    }
-                }
-            }
-        }
+        setReaderContent(viewModel)
         composeTestRule.onNodeWithTag("reader_image_0").assertIsDisplayed()
         saveScreenshot("article_reader_svg_image")
         assertTrue(File(screenshotsDir, "article_reader_svg_image.png").exists())
     }
 
-    @OptIn(ExperimentalMaterial3Api::class)
     @Test
     fun screenshot_articleReaderScreen_contentOrder() {
         val content = ArticleContent(
@@ -354,36 +332,11 @@ class ScreenshotTest {
             FakeArticleContentFetcher(Result.success(content)),
             "https://example.com/article",
         )
-        composeTestRule.setContent {
-            HopescrollingTheme {
-                Scaffold(
-                    topBar = {
-                        TopAppBar(
-                            title = {},
-                            navigationIcon = {
-                                IconButton(onClick = {}) {
-                                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                                }
-                            },
-                            actions = {
-                                IconButton(onClick = {}) {
-                                    Icon(Icons.Default.OpenInBrowser, contentDescription = "Open in browser")
-                                }
-                            },
-                        )
-                    },
-                ) { padding ->
-                    Box(modifier = Modifier.padding(padding)) {
-                        ArticleReaderScreen(viewModel = viewModel)
-                    }
-                }
-            }
-        }
+        setReaderContent(viewModel)
         saveScreenshot("article_reader_content_order")
         assertTrue(File(screenshotsDir, "article_reader_content_order.png").exists())
     }
 
-    @OptIn(ExperimentalMaterial3Api::class)
     @Test
     fun screenshot_articleReaderScreen_inlineLinks() {
         val content = ArticleContent(
@@ -402,62 +355,18 @@ class ScreenshotTest {
             FakeArticleContentFetcher(Result.success(content)),
             "https://example.com/article",
         )
-        composeTestRule.setContent {
-            HopescrollingTheme {
-                Scaffold(
-                    topBar = {
-                        TopAppBar(
-                            title = {},
-                            navigationIcon = {
-                                IconButton(onClick = {}) {
-                                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                                }
-                            },
-                            actions = {
-                                IconButton(onClick = {}) {
-                                    Icon(Icons.Default.OpenInBrowser, contentDescription = "Open in browser")
-                                }
-                            },
-                        )
-                    },
-                ) { padding ->
-                    Box(modifier = Modifier.padding(padding)) {
-                        ArticleReaderScreen(viewModel = viewModel)
-                    }
-                }
-            }
-        }
+        setReaderContent(viewModel)
         saveScreenshot("article_reader_inline_links")
         assertTrue(File(screenshotsDir, "article_reader_inline_links.png").exists())
     }
 
-    @OptIn(ExperimentalMaterial3Api::class)
     @Test
     fun screenshot_articleReaderScreen_error() {
         val viewModel = ArticleReaderViewModel(
             FakeArticleContentFetcher(Result.failure(RuntimeException("Failed to load article"))),
             "https://example.com/article",
         )
-        composeTestRule.setContent {
-            HopescrollingTheme {
-                Scaffold(
-                    topBar = {
-                        TopAppBar(
-                            title = {},
-                            navigationIcon = {
-                                IconButton(onClick = {}) {
-                                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                                }
-                            },
-                        )
-                    },
-                ) { padding ->
-                    Box(modifier = Modifier.padding(padding)) {
-                        ArticleReaderScreen(viewModel = viewModel)
-                    }
-                }
-            }
-        }
+        setReaderContent(viewModel)
         saveScreenshot("article_reader_error")
         assertTrue(File(screenshotsDir, "article_reader_error.png").exists())
     }
@@ -488,31 +397,7 @@ class ScreenshotTest {
             FakeArticleContentFetcher(Result.success(content)),
             "https://example.com/article",
         )
-        composeTestRule.setContent {
-            HopescrollingTheme {
-                Scaffold(
-                    topBar = {
-                        TopAppBar(
-                            title = {},
-                            navigationIcon = {
-                                IconButton(onClick = {}) {
-                                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                                }
-                            },
-                            actions = {
-                                IconButton(onClick = {}) {
-                                    Icon(Icons.Default.OpenInBrowser, contentDescription = "Open in browser")
-                                }
-                            },
-                        )
-                    },
-                ) { padding ->
-                    Box(modifier = Modifier.padding(padding)) {
-                        ArticleReaderScreen(viewModel = viewModel)
-                    }
-                }
-            }
-        }
+        setReaderContent(viewModel)
         composeTestRule.onNodeWithText("Architecture diagram").assertIsDisplayed()
         composeTestRule.onNodeWithText("Image unavailable").assertIsDisplayed()
         saveScreenshot("article_reader_image_load_error")
