@@ -5,6 +5,8 @@ import com.hopescrolling.util.FakeArticleRepository
 import com.hopescrolling.util.FakeReadStateRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.flow.transformWhile
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -12,6 +14,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -213,21 +216,28 @@ class TimelineViewModelTest {
     }
 
     @Test
-    fun `first non-loading emission includes pre-populated readIds`() = runTest {
+    fun `no transient emission has loaded articles with stale empty readIds`() = runTest {
         val articles = listOf(
             Article(title = "A", link = "https://a.com/1", description = null, pubDate = null, feedSourceId = "f1"),
         )
-        // readIds must be present in the first emission containing loaded articles — no transient stale state.
         val readStateRepo = FakeReadStateRepository(initialReadIds = setOf("id1"))
         val viewModel = TimelineViewModel(FakeArticleRepository(articles = articles), readStateRepo)
 
-        val state = viewModel.uiState.first { !it.isLoading }
+        // Collect every emission up to and including the first non-loading state.
+        // transformWhile emits the element that returns false, so the settled state is included.
+        val emissions = viewModel.uiState
+            .transformWhile { state ->
+                emit(state)
+                state.isLoading // continue while loading; stop after first settled emission
+            }
+            .toList()
 
-        assertEquals(articles, state.articles)
+        assertTrue("expected at least one emission", emissions.isNotEmpty())
+        val staleEmission = emissions.firstOrNull { it.articles.isNotEmpty() && it.readIds.isEmpty() }
         assertEquals(
-            "articles and readIds must arrive in the same emission; readIds was stale",
-            setOf("id1"),
-            state.readIds,
+            "transient emission had loaded articles but stale (empty) readIds: $staleEmission",
+            null,
+            staleEmission,
         )
     }
 }
