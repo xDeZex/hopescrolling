@@ -12,7 +12,6 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.padding
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.ui.Modifier
@@ -32,7 +31,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import com.hopescrolling.AppContainer
+import com.hopescrolling.HopescrollingApplication
 import com.hopescrolling.ui.screens.ArticleReaderScreen
 import com.hopescrolling.ui.screens.ArticleReaderViewModel
 import com.hopescrolling.ui.screens.SettingsScreen
@@ -48,7 +47,7 @@ private const val ROUTE_READER = "reader/{encodedUrl}"
 @Composable
 fun AppNavigation(updateAvailable: StateFlow<Boolean>? = null) {
     val context = LocalContext.current
-    val container = remember { AppContainer(context) }
+    val container = (context.applicationContext as HopescrollingApplication).container
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
