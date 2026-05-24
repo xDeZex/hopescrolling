@@ -33,9 +33,10 @@ fun SettingsScreen(
     viewModel: SettingsViewModel,
     onDownloadUpdate: (String) -> Unit = {},
 ) {
-    val feeds by viewModel.feeds.collectAsState()
-    val updateState by viewModel.updateState.collectAsState()
-    val isDownloading by viewModel.isDownloading.collectAsState()
+    val uiState by viewModel.uiState.collectAsState()
+    val feeds = uiState.feeds
+    val updateState = uiState.updateState
+    val isDownloading = uiState.isDownloading
     var addUrl by remember { mutableStateOf("") }
     var renameState by remember { mutableStateOf<Pair<Feed, String>?>(null) }
 
