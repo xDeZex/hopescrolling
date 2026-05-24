@@ -2,6 +2,8 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+See [CONTEXT.md](CONTEXT.md) for the living domain model, terminology decisions, and ADRs.
+
 ## General rules
 
 Never `git push` unless explicitly told to.

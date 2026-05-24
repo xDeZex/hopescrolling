@@ -1,18 +1,18 @@
 package com.hopescrolling.data.article
 
-import com.hopescrolling.data.feed.FeedSource
-import com.hopescrolling.util.FakeFeedSourceRepository
+import com.hopescrolling.data.feed.Feed
+import com.hopescrolling.util.FakeFeedRepository
 import com.hopescrolling.util.FakeRssFetcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class ArticleRepositoryTest {
-    private val feedRepo = FakeFeedSourceRepository()
+    private val feedRepo = FakeFeedRepository()
 
     @Test
     fun `single feed returns its articles`() = runTest {
-        feedRepo.sources.value = listOf(FeedSource("a", "Feed A", "http://a.com/rss"))
+        feedRepo.feeds.value = listOf(Feed("a", "Feed A", "http://a.com/rss"))
         val xml = rss2Xml(Triple("Hello", "http://a.com/1", "Mon, 01 Jan 2024 00:00:00 +0000"))
         val repo = DefaultArticleRepository(feedRepo, FakeRssFetcher(mapOf("http://a.com/rss" to xml)))
         val articles = repo.getArticles()
@@ -22,9 +22,9 @@ class ArticleRepositoryTest {
 
     @Test
     fun `multiple feeds are merged`() = runTest {
-        feedRepo.sources.value = listOf(
-            FeedSource("a", "Feed A", "http://a.com/rss"),
-            FeedSource("b", "Feed B", "http://b.com/rss"),
+        feedRepo.feeds.value = listOf(
+            Feed("a", "Feed A", "http://a.com/rss"),
+            Feed("b", "Feed B", "http://b.com/rss"),
         )
         val xmlA = rss2Xml(Triple("From A", "http://a.com/1", "Mon, 01 Jan 2024 00:00:00 +0000"))
         val xmlB = rss2Xml(Triple("From B", "http://b.com/1", "Tue, 02 Jan 2024 00:00:00 +0000"))
@@ -40,7 +40,7 @@ class ArticleRepositoryTest {
 
     @Test
     fun `articles are sorted newest first`() = runTest {
-        feedRepo.sources.value = listOf(FeedSource("a", "Feed A", "http://a.com/rss"))
+        feedRepo.feeds.value = listOf(Feed("a", "Feed A", "http://a.com/rss"))
         val xml = rss2Xml(
             Triple("Old Article", "http://a.com/1", "Mon, 01 Jan 2024 00:00:00 +0000"),
             Triple("New Article", "http://a.com/2", "Wed, 03 Jan 2024 00:00:00 +0000"),
@@ -56,9 +56,9 @@ class ArticleRepositoryTest {
 
     @Test
     fun `duplicate links are deduplicated`() = runTest {
-        feedRepo.sources.value = listOf(
-            FeedSource("a", "Feed A", "http://a.com/rss"),
-            FeedSource("b", "Feed B", "http://b.com/rss"),
+        feedRepo.feeds.value = listOf(
+            Feed("a", "Feed A", "http://a.com/rss"),
+            Feed("b", "Feed B", "http://b.com/rss"),
         )
         // Both feeds have the same article link
         val xmlA = rss2Xml(Triple("Article", "http://shared.com/1", "Mon, 01 Jan 2024 00:00:00 +0000"))
@@ -73,9 +73,9 @@ class ArticleRepositoryTest {
 
     @Test
     fun `failing feed does not prevent other feeds from returning articles`() = runTest {
-        feedRepo.sources.value = listOf(
-            FeedSource("a", "Feed A", "http://a.com/rss"),
-            FeedSource("bad", "Bad Feed", "http://bad.com/rss"),
+        feedRepo.feeds.value = listOf(
+            Feed("a", "Feed A", "http://a.com/rss"),
+            Feed("bad", "Bad Feed", "http://bad.com/rss"),
         )
         val xmlA = rss2Xml(Triple("Good Article", "http://a.com/1", "Mon, 01 Jan 2024 00:00:00 +0000"))
         // "http://bad.com/rss" has no entry in the map, so FakeRssFetcher will throw

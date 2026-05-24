@@ -1,9 +1,9 @@
 package com.hopescrolling.ui.screens
 
-import com.hopescrolling.data.feed.FeedSource
+import com.hopescrolling.data.feed.Feed
 import com.hopescrolling.data.update.UpdateState
 import com.hopescrolling.util.FakeAppUpdateRepository
-import com.hopescrolling.util.FakeFeedSourceRepository
+import com.hopescrolling.util.FakeFeedRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -26,75 +26,75 @@ class SettingsViewModelTest {
     fun tearDown() = Dispatchers.resetMain()
 
     @Test
-    fun `feedSources emits the list from the repository`() = runTest {
-        val repo = FakeFeedSourceRepository()
-        val source = FeedSource(id = "1", name = "Test Feed", url = "https://example.com/feed")
-        repo.add(source)
+    fun `feeds emits the list from the repository`() = runTest {
+        val repo = FakeFeedRepository()
+        val feed = Feed(id = "1", name = "Test Feed", url = "https://example.com/feed")
+        repo.add(feed)
         val viewModel = SettingsViewModel(repo, FakeAppUpdateRepository())
 
-        assertEquals(listOf(source), viewModel.feedSources.first())
+        assertEquals(listOf(feed), viewModel.feeds.first())
     }
 
     @Test
-    fun `addFeed adds a source with the given url`() = runTest {
-        val repo = FakeFeedSourceRepository()
+    fun `addFeed adds a feed with the given url`() = runTest {
+        val repo = FakeFeedRepository()
         val viewModel = SettingsViewModel(repo, FakeAppUpdateRepository())
 
         viewModel.addFeed("https://example.com/feed")
 
-        val sources = viewModel.feedSources.first()
-        assertEquals(1, sources.size)
-        assertEquals("https://example.com/feed", sources[0].url)
+        val feeds = viewModel.feeds.first()
+        assertEquals(1, feeds.size)
+        assertEquals("https://example.com/feed", feeds[0].url)
     }
 
     @Test
-    fun `deleteFeed removes the source with the given id`() = runTest {
-        val repo = FakeFeedSourceRepository()
-        val source = FeedSource(id = "1", name = "Feed", url = "https://example.com/feed")
-        repo.add(source)
+    fun `deleteFeed removes the feed with the given id`() = runTest {
+        val repo = FakeFeedRepository()
+        val feed = Feed(id = "1", name = "Feed", url = "https://example.com/feed")
+        repo.add(feed)
         val viewModel = SettingsViewModel(repo, FakeAppUpdateRepository())
 
         viewModel.deleteFeed("1")
 
-        assertEquals(emptyList<FeedSource>(), viewModel.feedSources.first())
+        assertEquals(emptyList<Feed>(), viewModel.feeds.first())
     }
 
     @Test
     fun `addFeed prepends https when url has no scheme`() = runTest {
-        val repo = FakeFeedSourceRepository()
+        val repo = FakeFeedRepository()
         val viewModel = SettingsViewModel(repo, FakeAppUpdateRepository())
 
         viewModel.addFeed("example.com/feed")
 
-        val sources = viewModel.feedSources.first()
-        assertEquals(1, sources.size)
-        assertEquals("https://example.com/feed", sources[0].url)
-        assertEquals("example.com", sources[0].name)
+        val feeds = viewModel.feeds.first()
+        assertEquals(1, feeds.size)
+        assertEquals("https://example.com/feed", feeds[0].url)
+        assertEquals("example.com", feeds[0].name)
     }
 
     @Test
     fun `addFeed uses hostname as default name for fully-qualified url`() = runTest {
-        val repo = FakeFeedSourceRepository()
+        val repo = FakeFeedRepository()
         val viewModel = SettingsViewModel(repo, FakeAppUpdateRepository())
 
         viewModel.addFeed("https://feeds.example.com/rss")
 
-        val sources = viewModel.feedSources.first()
-        assertEquals(1, sources.size)
-        assertEquals("https://feeds.example.com/rss", sources[0].url)
-        assertEquals("feeds.example.com", sources[0].name)
+        val feeds = viewModel.feeds.first()
+        assertEquals(1, feeds.size)
+        assertEquals("https://feeds.example.com/rss", feeds[0].url)
+        assertEquals("feeds.example.com", feeds[0].name)
     }
 
     @Test
-    fun `renameFeed updates the name of the source with the given id`() = runTest {
-        val repo = FakeFeedSourceRepository()
-        val source = FeedSource(id = "1", name = "Old Name", url = "https://example.com/feed")
-        repo.add(source)
+    fun `renameFeed updates the name of the feed with the given id`() = runTest {
+        val repo = FakeFeedRepository()
+        val feed = Feed(id = "1", name = "Old Name", url = "https://example.com/feed")
+        repo.add(feed)
         val viewModel = SettingsViewModel(repo, FakeAppUpdateRepository())
 
         viewModel.renameFeed("1", "New Name")
 
-        val updated = viewModel.feedSources.first().first { it.id == "1" }
+        val updated = viewModel.feeds.first().first { it.id == "1" }
         assertEquals("New Name", updated.name)
         assertEquals("https://example.com/feed", updated.url)
     }
@@ -103,14 +103,14 @@ class SettingsViewModelTest {
     fun `updateState is Loading immediately before check completes`() {
         val testDispatcher = StandardTestDispatcher()
         Dispatchers.setMain(testDispatcher)
-        val viewModel = SettingsViewModel(FakeFeedSourceRepository(), FakeAppUpdateRepository())
+        val viewModel = SettingsViewModel(FakeFeedRepository(), FakeAppUpdateRepository())
 
         assertEquals(UpdateState.Loading, viewModel.updateState.value)
     }
 
     @Test
     fun `updateState transitions to UpToDate when repository returns UpToDate`() = runTest {
-        val viewModel = SettingsViewModel(FakeFeedSourceRepository(), FakeAppUpdateRepository(UpdateState.UpToDate))
+        val viewModel = SettingsViewModel(FakeFeedRepository(), FakeAppUpdateRepository(UpdateState.UpToDate))
 
         val state = viewModel.updateState.first { it != UpdateState.Loading }
 
@@ -120,7 +120,7 @@ class SettingsViewModelTest {
     @Test
     fun `updateState transitions to UpdateAvailable when update exists`() = runTest {
         val expected = UpdateState.UpdateAvailable("v2", "https://example.com/app.apk")
-        val viewModel = SettingsViewModel(FakeFeedSourceRepository(), FakeAppUpdateRepository(expected))
+        val viewModel = SettingsViewModel(FakeFeedRepository(), FakeAppUpdateRepository(expected))
 
         val state = viewModel.updateState.first { it != UpdateState.Loading }
 
@@ -129,7 +129,7 @@ class SettingsViewModelTest {
 
     @Test
     fun `updateState transitions to Error when repository returns Error`() = runTest {
-        val viewModel = SettingsViewModel(FakeFeedSourceRepository(), FakeAppUpdateRepository(UpdateState.Error))
+        val viewModel = SettingsViewModel(FakeFeedRepository(), FakeAppUpdateRepository(UpdateState.Error))
 
         val state = viewModel.updateState.first { it != UpdateState.Loading }
 
@@ -138,14 +138,14 @@ class SettingsViewModelTest {
 
     @Test
     fun `isDownloading is false initially`() = runTest {
-        val viewModel = SettingsViewModel(FakeFeedSourceRepository(), FakeAppUpdateRepository())
+        val viewModel = SettingsViewModel(FakeFeedRepository(), FakeAppUpdateRepository())
 
         assertEquals(false, viewModel.isDownloading.value)
     }
 
     @Test
     fun `startDownload sets isDownloading to true`() = runTest {
-        val viewModel = SettingsViewModel(FakeFeedSourceRepository(), FakeAppUpdateRepository())
+        val viewModel = SettingsViewModel(FakeFeedRepository(), FakeAppUpdateRepository())
 
         viewModel.startDownload()
 
