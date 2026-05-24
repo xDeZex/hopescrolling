@@ -7,6 +7,12 @@ description: Implementation skill for shorter tasks that don't need full OpenSpe
 
 The user just pointed at something to build or fix. Your job is to figure it out, not ask them to.
 
+## 0. Pre-triage (task description only — no code exploration yet)
+
+Read the task description. If it describes only a symptom or desired end-state with no diagnosis and no identified approach — stop immediately and tell the user this needs OpenSpec. Do not open any files. The signal is: you cannot tell from the description alone *why* something is broken or *how* to approach it, only *what* the problem or goal is.
+
+If the description contains a diagnosis, a recommended approach, or a clear description of what code needs to change, proceed to step 1.
+
 ## 1. Investigate silently
 
 Read the issue or task description. Explore the codebase — find the relevant files, understand the existing patterns, identify what already exists and what's missing. Do all of this without saying anything.
