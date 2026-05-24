@@ -2,8 +2,8 @@ package com.hopescrolling.ui.screens
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.hopescrolling.data.feed.FeedSource
-import com.hopescrolling.data.feed.FeedSourceRepository
+import com.hopescrolling.data.feed.Feed
+import com.hopescrolling.data.feed.FeedRepository
 import com.hopescrolling.data.update.AppUpdateRepository
 import com.hopescrolling.data.update.UpdateState
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -15,10 +15,10 @@ import kotlinx.coroutines.launch
 import java.util.UUID
 
 class SettingsViewModel(
-    private val repository: FeedSourceRepository,
+    private val repository: FeedRepository,
     private val appUpdateRepository: AppUpdateRepository,
 ) : ViewModel() {
-    val feedSources: StateFlow<List<FeedSource>> = repository.getAll()
+    val feeds: StateFlow<List<Feed>> = repository.getAll()
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     private val _updateState = MutableStateFlow<UpdateState>(UpdateState.Loading)
@@ -41,7 +41,7 @@ class SettingsViewModel(
         viewModelScope.launch {
             val normalizedUrl = if (url.startsWith("http://") || url.startsWith("https://")) url else "https://$url"
             val name = runCatching { java.net.URI(normalizedUrl).host }.getOrNull() ?: url
-            repository.add(FeedSource(id = UUID.randomUUID().toString(), name = name, url = normalizedUrl))
+            repository.add(Feed(id = UUID.randomUUID().toString(), name = name, url = normalizedUrl))
         }
     }
 
@@ -50,7 +50,7 @@ class SettingsViewModel(
     }
 
     fun renameFeed(id: String, newName: String) {
-        val current = feedSources.value.firstOrNull { it.id == id } ?: return
+        val current = feeds.value.firstOrNull { it.id == id } ?: return
         viewModelScope.launch { repository.update(current.copy(name = newName)) }
     }
 }

@@ -1,6 +1,6 @@
 package com.hopescrolling.data.article
 
-import com.hopescrolling.data.feed.FeedSourceRepository
+import com.hopescrolling.data.feed.FeedRepository
 import com.hopescrolling.data.rss.Article
 import com.hopescrolling.data.rss.DefaultRssParser
 import com.hopescrolling.data.rss.RssParser
@@ -10,17 +10,17 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 
 class DefaultArticleRepository(
-    private val feedSourceRepository: FeedSourceRepository,
+    private val feedRepository: FeedRepository,
     private val fetcher: RssFeedFetcher,
     private val parser: RssParser = DefaultRssParser,
 ) : ArticleRepository {
     override suspend fun getArticles(): List<Article> = coroutineScope {
-        feedSourceRepository.getAll().first()
-            .map { source ->
+        feedRepository.getAll().first()
+            .map { feed ->
                 async {
                     runCatching {
-                        parser.parse(fetcher.fetch(source.url), source.id)
-                            .map { it.copy(sourceName = source.name) }
+                        parser.parse(fetcher.fetch(feed.url), feed.id)
+                            .map { it.copy(sourceName = feed.name) }
                     }.getOrElse { emptyList() }
                 }
             }

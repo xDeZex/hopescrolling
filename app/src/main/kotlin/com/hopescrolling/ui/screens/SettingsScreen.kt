@@ -25,7 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import com.hopescrolling.data.feed.FeedSource
+import com.hopescrolling.data.feed.Feed
 import com.hopescrolling.data.update.UpdateState
 
 @Composable
@@ -33,11 +33,11 @@ fun SettingsScreen(
     viewModel: SettingsViewModel,
     onDownloadUpdate: (String) -> Unit = {},
 ) {
-    val feedSources by viewModel.feedSources.collectAsState()
+    val feeds by viewModel.feeds.collectAsState()
     val updateState by viewModel.updateState.collectAsState()
     val isDownloading by viewModel.isDownloading.collectAsState()
     var addUrl by remember { mutableStateOf("") }
-    var renameState by remember { mutableStateOf<Pair<FeedSource, String>?>(null) }
+    var renameState by remember { mutableStateOf<Pair<Feed, String>?>(null) }
 
     Column(
         modifier = Modifier
@@ -82,27 +82,27 @@ fun SettingsScreen(
         }
 
         LazyColumn(modifier = Modifier.fillMaxWidth()) {
-            items(feedSources, key = { it.id }) { source ->
+            items(feeds, key = { it.id }) { feed ->
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(vertical = 4.dp)
-                        .testTag("feed_item_${source.id}"),
+                        .testTag("feed_item_${feed.id}"),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = source.name,
+                        text = feed.name,
                         modifier = Modifier.weight(1f),
                     )
                     IconButton(
-                        onClick = { renameState = source to source.name },
-                        modifier = Modifier.testTag("rename_feed_${source.id}"),
+                        onClick = { renameState = feed to feed.name },
+                        modifier = Modifier.testTag("rename_feed_${feed.id}"),
                     ) {
                         Text("R")
                     }
                     IconButton(
-                        onClick = { viewModel.deleteFeed(source.id) },
-                        modifier = Modifier.testTag("delete_feed_${source.id}"),
+                        onClick = { viewModel.deleteFeed(feed.id) },
+                        modifier = Modifier.testTag("delete_feed_${feed.id}"),
                     ) {
                         Text("X")
                     }
@@ -111,14 +111,14 @@ fun SettingsScreen(
         }
     }
 
-    renameState?.let { (source, input) ->
+    renameState?.let { (feed, input) ->
         AlertDialog(
             onDismissRequest = { renameState = null },
             title = { Text("Rename") },
             text = {
                 OutlinedTextField(
                     value = input,
-                    onValueChange = { renameState = source to it },
+                    onValueChange = { renameState = feed to it },
                     modifier = Modifier.testTag("rename_dialog_input"),
                 )
             },
@@ -126,7 +126,7 @@ fun SettingsScreen(
                 TextButton(
                     onClick = {
                         if (input.isNotBlank()) {
-                            viewModel.renameFeed(source.id, input)
+                            viewModel.renameFeed(feed.id, input)
                             renameState = null
                         }
                     },

@@ -8,9 +8,9 @@ import com.hopescrolling.data.article.DefaultArticleRepository
 import com.hopescrolling.data.article.RssFeedFetcher
 import com.hopescrolling.data.article.httpRssFeedFetcher
 import com.hopescrolling.data.article.jsoupArticleContentFetcher
-import com.hopescrolling.data.feed.DataStoreFeedSourceRepository
-import com.hopescrolling.data.feed.FeedSourceRepository
-import com.hopescrolling.data.feed.feedSourceDataStore
+import com.hopescrolling.data.feed.DataStoreFeedRepository
+import com.hopescrolling.data.feed.FeedRepository
+import com.hopescrolling.data.feed.feedDataStore
 import com.hopescrolling.data.readstate.AppDatabase
 import com.hopescrolling.data.readstate.ReadStateRepository
 import com.hopescrolling.data.readstate.RoomReadStateRepository
@@ -25,8 +25,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
 class AppContainer(context: Context) {
-    val feedSourceRepository: FeedSourceRepository by lazy {
-        DataStoreFeedSourceRepository(context.feedSourceDataStore)
+    val feedRepository: FeedRepository by lazy {
+        DataStoreFeedRepository(context.feedDataStore)
     }
 
     val rssFeedFetcher: RssFeedFetcher by lazy {
@@ -34,7 +34,7 @@ class AppContainer(context: Context) {
     }
 
     val articleRepository: ArticleRepository by lazy {
-        DefaultArticleRepository(feedSourceRepository, rssFeedFetcher)
+        DefaultArticleRepository(feedRepository, rssFeedFetcher)
     }
 
     val db: AppDatabase by lazy {

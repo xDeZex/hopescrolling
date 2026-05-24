@@ -124,7 +124,7 @@ fun AppNavigation(updateAvailable: StateFlow<Boolean>? = null) {
                 })
             }
             composable(ROUTE_SETTINGS) {
-                val viewModel = viewModel { SettingsViewModel(container.feedSourceRepository, container.appUpdateRepository) }
+                val viewModel = viewModel { SettingsViewModel(container.feedRepository, container.appUpdateRepository) }
                 SettingsScreen(viewModel, onDownloadUpdate = { apkUrl ->
                     val dm = context.getSystemService(android.app.DownloadManager::class.java)
                     val request = android.app.DownloadManager.Request(Uri.parse(apkUrl))

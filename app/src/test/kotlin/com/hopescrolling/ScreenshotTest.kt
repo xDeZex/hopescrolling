@@ -28,7 +28,7 @@ import com.hopescrolling.data.article.ArticleContent
 import com.hopescrolling.data.article.ContentItem
 import com.hopescrolling.data.article.TextRun
 import com.hopescrolling.data.article.httpRssFeedFetcher
-import com.hopescrolling.data.feed.FeedSource
+import com.hopescrolling.data.feed.Feed
 import com.hopescrolling.data.rss.DefaultRssParser
 import com.hopescrolling.ui.screens.ArticleReaderScreen
 import com.hopescrolling.ui.screens.ArticleReaderViewModel
@@ -41,7 +41,7 @@ import com.hopescrolling.ui.theme.HopescrollingTheme
 import com.hopescrolling.util.FakeArticleContentFetcher
 import com.hopescrolling.util.FakeArticleRepository
 import com.hopescrolling.util.FakeAppUpdateRepository
-import com.hopescrolling.util.FakeFeedSourceRepository
+import com.hopescrolling.util.FakeFeedRepository
 import com.hopescrolling.util.FakeReadStateRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -417,7 +417,7 @@ class ScreenshotTest {
 
     @Test
     fun screenshot_settingsScreen_empty() {
-        val viewModel = SettingsViewModel(FakeFeedSourceRepository(), FakeAppUpdateRepository())
+        val viewModel = SettingsViewModel(FakeFeedRepository(), FakeAppUpdateRepository())
         setSettingsContent(viewModel)
         saveScreenshot("settings_screen_empty")
         assertTrue(File(screenshotsDir, "settings_screen_empty.png").exists())
@@ -425,10 +425,10 @@ class ScreenshotTest {
 
     @Test
     fun screenshot_settingsScreen_withFeeds() {
-        val repo = FakeFeedSourceRepository()
-        repo.sources.value = listOf(
-            FeedSource(id = "1", name = "Tech Blog", url = "https://tech.example.com/feed"),
-            FeedSource(id = "2", name = "News Feed", url = "https://news.example.com/feed"),
+        val repo = FakeFeedRepository()
+        repo.feeds.value = listOf(
+            Feed(id = "1", name = "Tech Blog", url = "https://tech.example.com/feed"),
+            Feed(id = "2", name = "News Feed", url = "https://news.example.com/feed"),
         )
         val viewModel = SettingsViewModel(repo, FakeAppUpdateRepository())
         setSettingsContent(viewModel)
