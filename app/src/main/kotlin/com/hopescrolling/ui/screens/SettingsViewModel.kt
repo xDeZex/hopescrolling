@@ -9,23 +9,35 @@ import com.hopescrolling.data.update.UpdateState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.util.UUID
+
+data class SettingsUiState(
+    val feeds: List<Feed> = emptyList(),
+    val updateState: UpdateState = UpdateState.Loading,
+    val isDownloading: Boolean = false,
+)
 
 class SettingsViewModel(
     private val repository: FeedRepository,
     private val appUpdateRepository: AppUpdateRepository,
 ) : ViewModel() {
-    val feeds: StateFlow<List<Feed>> = repository.getAll()
-        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
-
     private val _updateState = MutableStateFlow<UpdateState>(UpdateState.Loading)
-    val updateState: StateFlow<UpdateState> = _updateState.asStateFlow()
-
     private val _isDownloading = MutableStateFlow(false)
-    val isDownloading: StateFlow<Boolean> = _isDownloading.asStateFlow()
+
+    val uiState: StateFlow<SettingsUiState> = combine(
+        repository.getAll(),
+        _updateState,
+        _isDownloading,
+    ) { feeds, updateState, isDownloading ->
+        SettingsUiState(
+            feeds = feeds,
+            updateState = updateState,
+            isDownloading = isDownloading,
+        )
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, SettingsUiState())
 
     init {
         viewModelScope.launch {
@@ -50,7 +62,7 @@ class SettingsViewModel(
     }
 
     fun renameFeed(id: String, newName: String) {
-        val current = feeds.value.firstOrNull { it.id == id } ?: return
+        val current = uiState.value.feeds.firstOrNull { it.id == id } ?: return
         viewModelScope.launch { repository.update(current.copy(name = newName)) }
     }
 }
