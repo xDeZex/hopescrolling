@@ -22,7 +22,9 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.TopAppBar
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollToIndex
 import com.hopescrolling.data.article.ArticleContent
 import com.hopescrolling.data.article.ContentItem
@@ -292,6 +294,51 @@ class ScreenshotTest {
 
     @OptIn(ExperimentalMaterial3Api::class)
     @Test
+    fun screenshot_articleReaderScreen_svgImage() {
+        val content = ArticleContent(
+            title = "SVG Image Article",
+            items = listOf(
+                ContentItem.Paragraph(listOf(TextRun("This article contains an SVG diagram."))),
+                ContentItem.Image("https://example.com/architecture.svg", altText = "Architecture diagram"),
+                ContentItem.Paragraph(listOf(TextRun("The diagram above shows the system architecture."))),
+            ),
+        )
+        val viewModel = ArticleReaderViewModel(
+            FakeArticleContentFetcher(Result.success(content)),
+            "https://example.com/article",
+        )
+        composeTestRule.setContent {
+            HopescrollingTheme {
+                Scaffold(
+                    topBar = {
+                        TopAppBar(
+                            title = {},
+                            navigationIcon = {
+                                IconButton(onClick = {}) {
+                                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                                }
+                            },
+                            actions = {
+                                IconButton(onClick = {}) {
+                                    Icon(Icons.Default.OpenInBrowser, contentDescription = "Open in browser")
+                                }
+                            },
+                        )
+                    },
+                ) { padding ->
+                    Box(modifier = Modifier.padding(padding)) {
+                        ArticleReaderScreen(viewModel = viewModel)
+                    }
+                }
+            }
+        }
+        composeTestRule.onNodeWithTag("reader_image_0").assertIsDisplayed()
+        saveScreenshot("article_reader_svg_image")
+        assertTrue(File(screenshotsDir, "article_reader_svg_image.png").exists())
+    }
+
+    @OptIn(ExperimentalMaterial3Api::class)
+    @Test
     fun screenshot_articleReaderScreen_contentOrder() {
         val content = ArticleContent(
             title = "Document Order: Paragraphs, Links, and Images",
@@ -413,6 +460,63 @@ class ScreenshotTest {
         }
         saveScreenshot("article_reader_error")
         assertTrue(File(screenshotsDir, "article_reader_error.png").exists())
+    }
+
+    @OptIn(ExperimentalMaterial3Api::class)
+    @Test
+    fun screenshot_articleReaderScreen_imageLoadError() {
+        val context = ApplicationProvider.getApplicationContext<android.app.Application>()
+        val engine = FakeImageLoaderEngine.Builder()
+            .intercept(
+                { data: Any -> data.toString().endsWith(".svg") },
+                FakeImageLoaderEngine.OptionalInterceptor { _ -> throw RuntimeException("Test: image load failed") },
+            )
+            .default(Bitmap.createBitmap(720, 300, Bitmap.Config.ARGB_8888).also { Canvas(it).drawColor(Color.DKGRAY) }.asImage())
+            .build()
+        SingletonImageLoader.setUnsafe(ImageLoader.Builder(context).components { add(engine) }.build())
+
+        val content = ArticleContent(
+            title = "Image Load Error",
+            items = listOf(
+                ContentItem.Paragraph(listOf(TextRun("The image below failed to load."))),
+                ContentItem.Image("https://example.com/broken.svg", altText = "Architecture diagram"),
+                ContentItem.Image("https://example.com/no-alt.svg", altText = null),
+                ContentItem.Paragraph(listOf(TextRun("Both error states are shown above."))),
+            ),
+        )
+        val viewModel = ArticleReaderViewModel(
+            FakeArticleContentFetcher(Result.success(content)),
+            "https://example.com/article",
+        )
+        composeTestRule.setContent {
+            HopescrollingTheme {
+                Scaffold(
+                    topBar = {
+                        TopAppBar(
+                            title = {},
+                            navigationIcon = {
+                                IconButton(onClick = {}) {
+                                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                                }
+                            },
+                            actions = {
+                                IconButton(onClick = {}) {
+                                    Icon(Icons.Default.OpenInBrowser, contentDescription = "Open in browser")
+                                }
+                            },
+                        )
+                    },
+                ) { padding ->
+                    Box(modifier = Modifier.padding(padding)) {
+                        ArticleReaderScreen(viewModel = viewModel)
+                    }
+                }
+            }
+        }
+        composeTestRule.onNodeWithText("Architecture diagram").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Image unavailable").assertIsDisplayed()
+        saveScreenshot("article_reader_image_load_error")
+        assertTrue(File(screenshotsDir, "article_reader_image_load_error.png").exists())
     }
 
     @Test

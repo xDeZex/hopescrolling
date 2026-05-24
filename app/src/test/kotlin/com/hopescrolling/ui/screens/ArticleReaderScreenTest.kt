@@ -362,4 +362,61 @@ class ArticleReaderScreenTest {
 
         assertEquals(emptyList<String>(), openedUrls)
     }
+
+    @Test
+    fun readerScreen_imageFailsToLoad_withAltText_showsAltTextPlaceholder() {
+        val context = ApplicationProvider.getApplicationContext<android.app.Application>()
+        val engine = FakeImageLoaderEngine.Builder()
+            .intercept(
+                { data: Any -> data.toString() == "https://example.com/fail.svg" },
+                FakeImageLoaderEngine.OptionalInterceptor { _ -> throw RuntimeException("Test: image load failed") },
+            )
+            .default(ColorDrawable(Color.TRANSPARENT).asImage())
+            .build()
+        SingletonImageLoader.setUnsafe(ImageLoader.Builder(context).components { add(engine) }.build())
+
+        val content = ArticleContent(
+            title = "Article",
+            items = listOf(ContentItem.Image("https://example.com/fail.svg", altText = "Revenue chart")),
+        )
+        val viewModel = ArticleReaderViewModel(FakeArticleContentFetcher(Result.success(content)), "https://example.com")
+        composeTestRule.setContent { ArticleReaderScreen(viewModel = viewModel) }
+
+        composeTestRule.onNodeWithText("Revenue chart").assertIsDisplayed()
+    }
+
+    @Test
+    fun readerScreen_imageFailsToLoad_withNoAltText_showsGenericPlaceholder() {
+        val context = ApplicationProvider.getApplicationContext<android.app.Application>()
+        val engine = FakeImageLoaderEngine.Builder()
+            .intercept(
+                { data: Any -> data.toString() == "https://example.com/fail.svg" },
+                FakeImageLoaderEngine.OptionalInterceptor { _ -> throw RuntimeException("Test: image load failed") },
+            )
+            .default(ColorDrawable(Color.TRANSPARENT).asImage())
+            .build()
+        SingletonImageLoader.setUnsafe(ImageLoader.Builder(context).components { add(engine) }.build())
+
+        val content = ArticleContent(
+            title = "Article",
+            items = listOf(ContentItem.Image("https://example.com/fail.svg", altText = null)),
+        )
+        val viewModel = ArticleReaderViewModel(FakeArticleContentFetcher(Result.success(content)), "https://example.com")
+        composeTestRule.setContent { ArticleReaderScreen(viewModel = viewModel) }
+
+        composeTestRule.onNodeWithText("Image unavailable").assertIsDisplayed()
+    }
+
+    @Test
+    fun readerScreen_imageLoadsSuccessfully_showsNoErrorPlaceholder() {
+        val content = ArticleContent(
+            title = "Article",
+            items = listOf(ContentItem.Image("https://example.com/photo.jpg", altText = "A photo")),
+        )
+        val viewModel = ArticleReaderViewModel(FakeArticleContentFetcher(Result.success(content)), "https://example.com")
+        composeTestRule.setContent { ArticleReaderScreen(viewModel = viewModel) }
+
+        composeTestRule.onNodeWithTag("reader_image_0").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Image unavailable").assertDoesNotExist()
+    }
 }
