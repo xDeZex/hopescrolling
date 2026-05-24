@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,11 +22,19 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.BrokenImage
+import androidx.compose.material3.Icon
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
@@ -77,16 +86,7 @@ fun ArticleReaderScreen(viewModel: ArticleReaderViewModel) {
                 var linkCount = 0
                 state.content.items.forEach { item ->
                     when (item) {
-                        is ContentItem.Image -> AsyncImage(
-                            model = item.url,
-                            contentDescription = item.altText,
-                            // heightIn(min=1.dp) prevents AsyncImage from collapsing to zero size
-                            // before the image loads, which would make the node fail assertIsDisplayed()
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 1.dp)
-                                .testTag("reader_image_${imageCount++}"),
-                        )
+                        is ContentItem.Image -> ArticleImage(item = item, imageIndex = imageCount++)
                         is ContentItem.Paragraph -> Text(
                             text = runsToAnnotatedString(item.runs, MaterialTheme.colorScheme.primary),
                             style = MaterialTheme.typography.bodyMedium,
@@ -139,6 +139,50 @@ fun ArticleReaderScreen(viewModel: ArticleReaderViewModel) {
                     Text("Open in browser")
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun ArticleImage(item: ContentItem.Image, imageIndex: Int) {
+    var hasError by remember(item.url) { mutableStateOf(false) }
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 1.dp)
+            .semantics(mergeDescendants = true) { testTag = "reader_image_$imageIndex" },
+    ) {
+        if (hasError) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(
+                        color = MaterialTheme.colorScheme.errorContainer,
+                        shape = MaterialTheme.shapes.small,
+                    )
+                    .padding(Spacing.md),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.BrokenImage,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onErrorContainer,
+                )
+                Text(
+                    text = item.altText ?: "Image unavailable",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onErrorContainer,
+                    textAlign = TextAlign.Center,
+                )
+            }
+        } else {
+            AsyncImage(
+                model = item.url,
+                contentDescription = item.altText,
+                modifier = Modifier.fillMaxWidth(),
+                onError = { hasError = true },
+            )
         }
     }
 }
