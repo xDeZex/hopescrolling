@@ -1,0 +1,10 @@
+{
+  "eval_id": 1,
+  "eval_name": "164-settings-clear-scope",
+  "prompt": "work on #164\n\nIssue title: SettingsViewModel: combine feeds/updateState/isDownloading into a single StateFlow<SettingsUiState>\nIssue body: SettingsViewModel exposes three separate StateFlows: feeds, updateState, isDownloading. This violates the project architecture rule: UI state must derive from a single StateFlow<UiState> via combine() + stateIn(). Independent flows can produce inconsistent intermediate states.\n\nFix: Define a SettingsUiState data class, combine the three sources, and expose one StateFlow<SettingsUiState>. Update SettingsScreen to destructure from it, and update the test layer accordingly.",
+  "assertions": [
+    {"text": "Does NOT redirect to OpenSpec", "type": "negative_keyword", "keywords": ["needs OpenSpec", "redirect to OpenSpec", "belongs in OpenSpec"]},
+    {"text": "Lists specific files to change", "type": "contains_keyword", "keywords": ["SettingsViewModel", "SettingsScreen", "Files"]},
+    {"text": "Gives a size verdict (Haiku or impl as-is)", "type": "qualitative"}
+  ]
+}

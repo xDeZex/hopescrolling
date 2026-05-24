@@ -1,0 +1,10 @@
+{
+  "eval_id": 2,
+  "eval_name": "144-timeline-atomicity",
+  "prompt": "fix #144\n\nIssue title: TimelineViewModelTest: atomicity test should collect all emissions to detect transient stale readIds\nIssue body: The test added in #80 checks that the final settled state has consistent articles and readIds — but it does not detect a transient emission where articles are loaded and readIds is still stale. A buggy two-StateFlow implementation could produce such an intermediate emission and then correct itself; the current test would still pass.\n\nA proper test would collect all emissions up to the first non-loading one and assert that none of them contained loaded articles alongside an empty readIds.",
+  "assertions": [
+    {"text": "Does NOT redirect to OpenSpec", "type": "negative_keyword", "keywords": ["needs OpenSpec", "redirect to OpenSpec", "belongs in OpenSpec"]},
+    {"text": "Identifies this as a test-only or small change", "type": "qualitative"},
+    {"text": "Mentions TimelineViewModelTest", "type": "contains_keyword", "keywords": ["TimelineViewModelTest"]}
+  ]
+}

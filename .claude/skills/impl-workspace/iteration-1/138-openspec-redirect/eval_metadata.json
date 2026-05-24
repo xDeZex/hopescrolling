@@ -1,0 +1,10 @@
+{
+  "eval_id": 0,
+  "eval_name": "138-openspec-redirect",
+  "prompt": "fix #138\n\nIssue title: Bug: Misses image in article\nIssue body: https://martinfowler.com/articles/structured-prompt-driven/\n\nMisses: spdd-overview.svg",
+  "assertions": [
+    {"text": "Mentions OpenSpec or redirects away from direct implementation", "type": "contains_keyword", "keywords": ["OpenSpec", "openspec", "open spec"]},
+    {"text": "Does not list specific files to change", "type": "negative_keyword", "keywords": ["Files:"]},
+    {"text": "Gives a reason for the redirect related to unclear root cause", "type": "qualitative"}
+  ]
+}

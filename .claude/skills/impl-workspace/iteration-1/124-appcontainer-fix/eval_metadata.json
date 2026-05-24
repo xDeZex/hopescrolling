@@ -1,0 +1,10 @@
+{
+  "eval_id": 3,
+  "eval_name": "124-appcontainer-fix",
+  "prompt": "fix #124\n\nIssue title: AppContainer leaked on Activity recreation — hoist to Application or ViewModel\nIssue body: AppContainer is instantiated inside AppNavigation() via remember { AppContainer(context) }. remember survives recompositions but NOT Activity recreation. On each recreation the old AppContainer is abandoned, leaking the Room database connection.\n\nRecommended fix — Option A (Application subclass): Create a HopescrollingApplication : Application(), instantiate AppContainer there, and read it via (context.applicationContext as HopescrollingApplication).container in AppNavigation. Register it in AndroidManifest.xml.",
+  "assertions": [
+    {"text": "Does NOT redirect to OpenSpec", "type": "negative_keyword", "keywords": ["needs OpenSpec", "redirect to OpenSpec", "belongs in OpenSpec"]},
+    {"text": "Mentions AppNavigation or Application or AndroidManifest", "type": "contains_keyword", "keywords": ["AppNavigation", "HopescrollingApplication", "AndroidManifest"]},
+    {"text": "Gives a size verdict and proceeds", "type": "qualitative"}
+  ]
+}
