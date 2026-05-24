@@ -7,10 +7,14 @@ on:
     paths:
       - .github/scripts/auto-rebase.sh
       - .github/scripts/auto-rebase.bats
+      - .github/workflows/auto-rebase.yml
+      - .github/workflows/test-auto-rebase.yml
   pull_request:
     paths:
       - .github/scripts/auto-rebase.sh
       - .github/scripts/auto-rebase.bats
+      - .github/workflows/auto-rebase.yml
+      - .github/workflows/test-auto-rebase.yml
 
 jobs:
   test:
@@ -18,9 +22,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install BATS
+      - name: Install BATS and jq
         run: |
-          sudo apt-get install -y bats
+          sudo apt-get install -y bats jq
 
       - name: Run auto-rebase tests
         run: bats .github/scripts/auto-rebase.bats

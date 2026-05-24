@@ -5,11 +5,11 @@ git config user.email "github-actions[bot]@users.noreply.github.com"
 git config user.name "github-actions[bot]"
 
 PR_LIST=$(gh pr list --state open --base main \
-  --json number,headRefName \
-  --jq 'sort_by(.number) | .[] | [.number, .headRefName] | @tsv')
+  --json number,headRefName,autoMergeRequest \
+  --jq '[.[] | select(.autoMergeRequest != null and .autoMergeRequest.mergeMethod == "rebase")] | sort_by(.number) | .[] | [.number, .headRefName] | @tsv')
 
 if [ -z "$PR_LIST" ]; then
-  echo "No open PRs to rebase."
+  echo "No open PRs with automerge enabled to rebase."
   exit 0
 fi
 
@@ -27,6 +27,9 @@ while IFS=$'\t' read -r NUMBER BRANCH; do
     git push origin "$BRANCH" --force-with-lease
     echo "Successfully rebased PR #$NUMBER"
     REBASED=1
+    # Rebase one PR at a time. The force-push will trigger CI; when that PR
+    # merges into main, the push:main trigger fires this workflow again for
+    # the next PR in the queue.
     break
   else
     git rebase --abort
