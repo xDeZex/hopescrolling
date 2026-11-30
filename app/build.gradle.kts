@@ -89,6 +89,7 @@ dependencies {
     implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.coil.compose)
     implementation(libs.coil.svg)
+    implementation(libs.coil.network.okhttp)
 
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(kotlin("test-junit"))
